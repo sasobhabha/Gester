@@ -222,6 +222,7 @@ xattr -cr "$OUT_DIR/Payload/$APP_NAME.app"
 codesign -f -s "$CERT" --entitlements "$OUT_DIR/entitlements.plist" "$OUT_DIR/Payload/$APP_NAME.app"
 
 echo "[*] Packaging $IPA_NAME..."
+rm -f "$DIR/$IPA_NAME"
 cd "$OUT_DIR"
 zip -qry "$DIR/$IPA_NAME" Payload
 
