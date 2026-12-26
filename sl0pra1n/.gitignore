@@ -1,0 +1,16 @@
+# Runtime data written by server.py and the pwn: beacon logs, the event
+# stream, the crash table, per-roll artifacts and the generated TLS key/cert.
+# All of it is disposable, so none of it is committed.
+/data/
+
+# Python bytecode
+__pycache__/
+
+# Local virtualenv used by the setup instructions
+.venv/
+
+# Editor leftovers
+*.swp
+tmp/
+/target/
+.DS_Store

@@ -1,0 +1,438 @@
+{
+ "table": "A19|24A437",
+ "census": "broad_24A437_1805.json (iPhone18,5 24A437 cache)",
+ "rows": {
+  "_access": {
+   "slot": "0x1e84fc2d8",
+   "target": "0x237efd5c4",
+   "qword": "80200000b7efd5c4",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efd5c4",
+   "same_target": true
+  },
+  "_chmod": {
+   "slot": "0x271421f50",
+   "target": "0x237f06180",
+   "qword": "80100000b7f06180",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237f06180",
+   "same_target": true
+  },
+  "_chown": {
+   "slot": "0x271421f58",
+   "target": "0x237f018e4",
+   "qword": "80100000b7f018e4",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237f018e4",
+   "same_target": true
+  },
+  "_close": {
+   "slot": "0x271421f60",
+   "target": "0x237ef82d8",
+   "qword": "80100000b7ef82d8",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237ef82d8",
+   "same_target": true
+  },
+  "_dirfd": {
+   "slot": "0x271421f78",
+   "target": "0x187f2c718",
+   "qword": "8010000007f2c718",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x187f2c718",
+   "same_target": true
+  },
+  "_dup": {
+   "slot": "0x271421f88",
+   "target": "0x237efe238",
+   "qword": "80100000b7efe238",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efe238",
+   "same_target": true
+  },
+  "_fchmod": {
+   "slot": "0x1e84fc3f8",
+   "target": "0x237effbf4",
+   "qword": "80200000b7effbf4",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237effbf4",
+   "same_target": true
+  },
+  "_fchown": {
+   "slot": "0x1e84fc488",
+   "target": "0x237efc5c4",
+   "qword": "80200000b7efc5c4",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efc5c4",
+   "same_target": true
+  },
+  "_fcntl": {
+   "slot": "0x1e84fc350",
+   "target": "0x237efcbd0",
+   "qword": "80200000b7efcbd0",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efcbd0",
+   "same_target": true
+  },
+  "_fdopendir": {
+   "slot": "0x271421fb8",
+   "target": "0x187f0cc2c",
+   "qword": "8010000007f0cc2c",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x187f0cc2c",
+   "same_target": true
+  },
+  "_fstat64": {
+   "slot": "0x1e84fc320",
+   "target": "0x237ef83d4",
+   "qword": "80200000b7ef83d4",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237ef83d4",
+   "same_target": true
+  },
+  "_fstatat": {
+   "slot": "0x271422020",
+   "target": "0x237efd56c",
+   "qword": "80100000b7efd56c",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efd56c",
+   "same_target": true
+  },
+  "_fstatfs": {
+   "slot": "0x271422028",
+   "target": "0x237efdc28",
+   "qword": "80100000b7efdc28",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efdc28",
+   "same_target": true
+  },
+  "_fsync": {
+   "slot": "0x271422038",
+   "target": "0x237eff264",
+   "qword": "80100000b7eff264",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237eff264",
+   "same_target": true
+  },
+  "_ftruncate": {
+   "slot": "0x1e84fc338",
+   "target": "0x237eff354",
+   "qword": "80200000b7eff354",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237eff354",
+   "same_target": true
+  },
+  "_getcwd": {
+   "slot": "0x1e84fc2f0",
+   "target": "0x187f15f94",
+   "qword": "8020000007f15f94",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x187f15f94",
+   "same_target": true
+  },
+  "_getegid": {
+   "slot": "0x271421db8",
+   "target": "0x237efdd1c",
+   "qword": "80100000b7efdd1c",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efdd1c",
+   "same_target": true
+  },
+  "_geteuid": {
+   "slot": "0x1e84fc4a0",
+   "target": "0x237efdb18",
+   "qword": "80200000b7efdb18",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efdb18",
+   "same_target": true
+  },
+  "_getgid": {
+   "slot": "0x271421dc0",
+   "target": "0x237f0431c",
+   "qword": "80100000b7f0431c",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237f0431c",
+   "same_target": true
+  },
+  "_getuid": {
+   "slot": "0x271421dd8",
+   "target": "0x237efdee8",
+   "qword": "80100000b7efdee8",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efdee8",
+   "same_target": true
+  },
+  "_lseek": {
+   "slot": "0x271422088",
+   "target": "0x237ef83a4",
+   "qword": "80100000b7ef83a4",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237ef83a4",
+   "same_target": true
+  },
+  "_lstat64": {
+   "slot": "0x1e84fc530",
+   "target": "0x237efd61c",
+   "qword": "80200000b7efd61c",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efd61c",
+   "same_target": true
+  },
+  "_mkdir": {
+   "slot": "0x1e84fc458",
+   "target": "0x237efd438",
+   "qword": "80200000b7efd438",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efd438",
+   "same_target": true
+  },
+  "_mkdirat": {
+   "slot": "0x2714220a0",
+   "target": "0x237efd6cc",
+   "qword": "80100000b7efd6cc",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efd6cc",
+   "same_target": true
+  },
+  "_mkdtemp": {
+   "slot": "0x2714220a8",
+   "target": "0x187f2091c",
+   "qword": "8010000007f2091c",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x187f2091c",
+   "same_target": true
+  },
+  "_mkstemp": {
+   "slot": "0x2714220b8",
+   "target": "0x187f15254",
+   "qword": "8010000007f15254",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x187f15254",
+   "same_target": true
+  },
+  "_mkstemp_dprotected_np": {
+   "slot": "0x2714220c0",
+   "target": "0x187f1d574",
+   "qword": "8010000007f1d574",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x187f1d574",
+   "same_target": true
+  },
+  "_mmap": {
+   "slot": "0x1e84fc4b8",
+   "target": "0x237efdd8c",
+   "qword": "80200000b7efdd8c",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efdd8c",
+   "same_target": true
+  },
+  "_munmap": {
+   "slot": "0x1e84fc4d0",
+   "target": "0x237efe344",
+   "qword": "80200000b7efe344",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efe344",
+   "same_target": true
+  },
+  "_open": {
+   "slot": "0x2714220c8",
+   "target": "0x237efd758",
+   "qword": "80100000b7efd758",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efd758",
+   "same_target": true
+  },
+  "_open_dprotected_np": {
+   "slot": "0x2714220d0",
+   "target": "0x237efc2dc",
+   "qword": "80100000b7efc2dc",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efc2dc",
+   "same_target": true
+  },
+  "_openat": {
+   "slot": "0x2714220d8",
+   "target": "0x237efd868",
+   "qword": "80100000b7efd868",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efd868",
+   "same_target": true
+  },
+  "_openat_dprotected_np": {
+   "slot": "0x2714220e0",
+   "target": "0x237f15fbc",
+   "qword": "80100000b7f15fbc",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237f15fbc",
+   "same_target": true
+  },
+  "_opendir": {
+   "slot": "0x2714220e8",
+   "target": "0x187f04714",
+   "qword": "8010000007f04714",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x187f04714",
+   "same_target": true
+  },
+  "_pread": {
+   "slot": "0x1e84fc380",
+   "target": "0x237ef81d8",
+   "qword": "80200000b7ef81d8",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237ef81d8",
+   "same_target": true
+  },
+  "_read": {
+   "slot": "0x1e84fc368",
+   "target": "0x237efcee0",
+   "qword": "80200000b7efcee0",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efcee0",
+   "same_target": true
+  },
+  "_readdir": {
+   "slot": "0x271422100",
+   "target": "0x187f04880",
+   "qword": "8010000007f04880",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x187f04880",
+   "same_target": true
+  },
+  "_readlink": {
+   "slot": "0x1e84fc518",
+   "target": "0x237efca70",
+   "qword": "80200000b7efca70",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efca70",
+   "same_target": true
+  },
+  "_rename": {
+   "slot": "0x271422140",
+   "target": "0x237efc47c",
+   "qword": "80100000b7efc47c",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efc47c",
+   "same_target": true
+  },
+  "_renamex_np": {
+   "slot": "0x271422148",
+   "target": "0x237f11be0",
+   "qword": "80100000b7f11be0",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237f11be0",
+   "same_target": true
+  },
+  "_stat64": {
+   "slot": "0x1e84fc308",
+   "target": "0x237efd83c",
+   "qword": "80200000b7efd83c",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efd83c",
+   "same_target": true
+  },
+  "_statfs": {
+   "slot": "0x271422170",
+   "target": "0x237efcb78",
+   "qword": "80100000b7efcb78",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efcb78",
+   "same_target": true
+  },
+  "_symlink": {
+   "slot": "0x271422178",
+   "target": "0x237f059c4",
+   "qword": "80100000b7f059c4",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237f059c4",
+   "same_target": true
+  },
+  "_umask": {
+   "slot": "0x271422180",
+   "target": "0x237f01764",
+   "qword": "80100000b7f01764",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237f01764",
+   "same_target": true
+  },
+  "_unlink": {
+   "slot": "0x1e84fc428",
+   "target": "0x237efd490",
+   "qword": "80200000b7efd490",
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efd490",
+   "same_target": true
+  },
+  "_write": {
+   "slot": "0x271422190",
+   "target": "0x237efc028",
+   "qword": "80100000b7efc028",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efc028",
+   "same_target": true
+  },
+  "_writev": {
+   "slot": "0x271422198",
+   "target": "0x237efe2c0",
+   "qword": "80100000b7efe2c0",
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "a19pro_target": "0x237efe2c0",
+   "same_target": true
+  }
+ },
+ "n_measured": 47,
+ "n_expected": 48,
+ "missing": [
+  [
+   "_exit",
+   "0x2dad92890",
+   "no hit"
+  ]
+ ]
+}

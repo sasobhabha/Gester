@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<!-- index.html - the pwn's front door: the live status view (read-only).
+     The wild dogs cry out in the night, as they grow restless, longing for
+     some solitary company. -->
+
+Shows, for one run tag: the device + the log-gap boot session, the two-key
+verdict (boot_mode + recovery), the /D fields, THE CHAIN LADDER (a1..a6,
+anchor, e2/e5/e7, D) as a tick per rung reached and a dim dash for the rest,
+the three READY gates (pl/install, pl/selftest, pl/phasec), and THE FULL BEACON
+STREAM for that run - newest first, pushed by the server.  A dash is not a
+failure: it means the run ended before that stage reported, so the rung was
+never tested.
+
+It is PUSHED, not polled: one EventSource('/live/stream') carries the same two
+JSON views as server-sent events, so an idle tab no longer writes a `status`
+row into w18-events.jsonl every 2 s (that poll was 98.2 % of the file).  A 2 s
+poll is kept as the fallback: a page served by an older server.py, a browser
+without EventSource, a stream that ends, and a stream that goes silent are all
+handled by falling back to the routes the page has always read.
+
+This is a port of the earlier standalone status page.  The HTTP server is
+gone: the two JSON views are served by
+this pwn's own server.py, in-process, from the same data/beacons.log the
+beacons are written to, so the stream can never be a frozen copy of another
+checkout and there is no https -> http iframe a browser would block.
+
+Endpoints it reads (same origin, server.py):
+  /live/stream?tag=&n= event-stream: `summary` + `log` frames, same JSON
+  /live/summary?tag=   the verdict fields + device/session/counts (fallback)
+  /live/log?tag=&n=    the parsed beacon rows, newest first (fallback)
+Nothing on this page writes anything anywhere.  ?u=<tag> selects a run, the
+same query key the chain pages use, so a URL from a sweep works here. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<title>w18 - last run + live beacons</title>
+<style>
+:root{--bg:#0b0d10;--fg:#eef2f6;--dim:#93a0ad;--line:#242d37;
+  --ok:#31d158;--bad:#ff4d5e;--warn:#ffb340;--cyan:#7fd4ff;--violet:#bf8fff;--orange:#ff9f0a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);
+  font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  -webkit-text-size-adjust:100%}
+body{padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+h1{font-size:13px;margin:0 0 6px;font-weight:700;letter-spacing:.02em}
+h1 .live{display:inline-block;width:8px;height:8px;border-radius:50%;
+  background:#556;vertical-align:1px;margin-right:6px}
+h1 .live.on{background:var(--ok)}
+.dim{color:var(--dim)}
+.badge{display:inline-block;padding:1px 7px;border:1px solid var(--line);
+  border-radius:999px;white-space:nowrap;margin:0}
+.badge .lbl{color:var(--dim);margin-right:5px}
+.badge.ok .lbl{color:#59a86f}
+.badge.bad .lbl{color:#c2707a}
+.badge.warn .lbl{color:#b08a4a}
+.badges{display:flex;flex-wrap:wrap;gap:5px 8px;align-items:center}
+.why{margin:0 0 6px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);
+  font-weight:700;line-height:1.35}
+.why.ok{color:var(--ok);border-color:#1d6b3a}
+.why.warn{color:var(--warn);border-color:#7a5a1e}
+.why.bad{color:var(--bad);border-color:#822733;background:#1b1114}
+.badge.ok{border-color:#1d6b3a;color:var(--ok)}
+.badge.bad{border-color:#822733;color:var(--bad)}
+.badge.warn{border-color:#7a5a1e;color:var(--warn)}
+.badge.plain{color:var(--fg)}
+.chip{display:inline-block;padding:0 6px;margin:1px 4px 1px 0;border:1px solid var(--line);
+  border-radius:999px;white-space:nowrap}
+.chip.ok{border-color:#1d6b3a;color:var(--ok)}
+.chip.no{border-color:#822733;color:var(--bad)}
+.chip.miss{border-color:var(--line);color:var(--dim)}
+.chip.warn{border-color:#7a5a1e;color:var(--warn)}
+#hdr{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+#hdr .row{margin:2px 0}
+#hdr b{color:var(--dim);font-weight:600;margin-right:5px;display:inline-block}
+#hdr .row>span,#hdr .row>.chips{margin-left:2px}
+#manual{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin:0 0 8px}
+#runman{border-color:#2c6a45;background:#13251b;color:#9fe6b4;font-weight:700;white-space:nowrap}
+#runman[disabled]{border-color:#3a4552;background:#1a212a;color:var(--dim);font-weight:600}
+#mannote{flex:1 1 12em;min-width:0;font-size:11.5px;line-height:1.3}
+#mannote.warn{color:var(--warn)}
+form#tagform{margin-top:7px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+input{background:#141a21;border:1px solid #3a4552;color:var(--fg);
+  border-radius:8px;padding:6px 9px;font:inherit;min-width:0}
+#tag{width:9.5em}#n{width:4.2em}
+button{background:#1a212a;border:1px solid #3a4552;color:var(--fg);
+  border-radius:8px;padding:6px 12px;font:inherit}
+button:active{opacity:.65}
+#stream{border:1px solid var(--line);border-radius:10px;padding:4px 0}
+.row{padding:3px 8px;border-bottom:1px solid #161c22;word-break:break-all}
+.row:last-child{border-bottom:none}
+.row .t{color:var(--dim)}
+.row .tg{color:#6f7d8a;margin:0 4px}
+.ev{padding:0 5px;border-radius:4px;font-weight:600}
+.ev-stage{color:var(--cyan)}
+.ev-D{color:var(--warn);font-weight:700}
+.ev-write{color:var(--orange)}
+.ev-pl{color:var(--violet)}
+.ev-ws,.ev-live,.ev-cmd{color:var(--ok);font-weight:700}
+.ev-gate{color:var(--warn)}
+.ev-done{color:var(--ok)}
+.ev-bad{color:var(--bad);font-weight:700}
+.su{color:var(--dim)}
+.su b{color:var(--fg);font-weight:600}
+details.raw{display:inline}
+details.raw summary{display:inline;color:#5b6875;cursor:pointer;padding:0 4px}
+details.raw pre{margin:4px 0 2px;padding:6px;background:#10151a;border:1px solid var(--line);
+  border-radius:6px;max-height:40vh;overflow:auto;white-space:pre-wrap;word-break:break-all;
+  color:#c9d4de;font-size:11px}
+footer{margin-top:6px}
+@media (min-width:560px){body{font-size:13px;padding:14px}}
+</style>
+</head>
+<body>
+<h1><span class="live" id="live"></span>w18 status <span class="dim" id="sub"></span></h1>
+<div id="manual">
+  <button id="runman" type="button" disabled>&#9654; Manual run</button>
+  <span id="mannote" class="dim">reading this server's device os&hellip;</span>
+</div>
+<div id="hdr">
+  <div id="why" class="why">&hellip;</div>
+  <div class="row"><b>device</b><span id="dev" class="dim">&hellip;</span></div>
+  <div class="row"><b>session</b><span id="ses" class="dim">&hellip;</span></div>
+  <div class="row"><b>run</b><span id="run">&hellip;</span></div>
+  <div class="row"><b>verdict</b><span id="ver" class="badges">&hellip;</span></div>
+  <div class="row"><b>/D</b><span id="d">&hellip;</span></div>
+  <div class="row"><b>gates</b><span id="gates" class="chips">&hellip;</span></div>
+  <div class="row"><b>ready</b><span id="ready" class="chips">&hellip;</span></div>
+  <form id="tagform" autocomplete="off">
+    <label class="dim" for="tag">tag</label>
+    <input id="tag" name="tag" placeholder="newest" spellcheck="false">
+    <label class="dim" for="n">n</label>
+    <input id="n" name="n" value="50" inputmode="numeric">
+    <button type="submit">show</button>
+    <span id="st" class="dim"></span>
+  </form>
+</div>
+<div id="stream"></div>
+<footer class="dim">read-only &middot; data/beacons.log &middot; auto-refresh 2 s &middot; tap <span class="dim">raw</span> for the full beacon payload</footer>
+<script>
+(function(){
+"use strict";
+var q0 = new URLSearchParams(location.search);
+
+var GATE_RE = /^(?:a[0-9]+[a-z0-9]*|anchor|e[257][a-z0-9]*|D|budget)$/;
+var $ = function (id) { return document.getElementById(id); };
+var tag = (q0.get('tag') || q0.get('u') || '').trim();
+var n = Math.min(Math.max(parseInt(q0.get('n') || '50', 10) || 50, 1), 500);
+$('tag').value = tag;
+$('n').value = String(n);
+
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
+  });
+}
+function hhmmss(t){
+  if (!t) return '--:--:--';
+  var m = /(\d{2}:\d{2}:\d{2})/.exec(String(t));
+  return m ? m[1] : String(t);
+}
+function hexcls(v){          /* a pointer vs 0x0, for the /D line */
+  var s = String(v == null ? '' : v);
+  return /^0x0+$/i.test(s) || s === '0' ? 'bad' : 'ok';
+}
+function evClass(ev){
+  if (ev.lastIndexOf('stage/', 0) === 0) return 'ev-stage';
+  if (ev === 'D') return 'ev-D';
+  if (ev === 'write' || ev === 'wdone') return 'ev-write';
+  if (ev.lastIndexOf('pl/', 0) === 0) return 'ev-pl';
+  if (ev === 'ws/result') return 'ev-ws';
+  if (ev === 'live/result') return 'ev-live';
+  if (ev === 'cmd/result') return 'ev-cmd';
+  if (ev === 'done' || ev === 'e7') return 'ev-done';
+  if (ev === 'xerr' || ev === 'nofake' || ev === 'abort' ||
+      ev.indexOf('fail') >= 0) return 'ev-bad';
+  if (GATE_RE.test(ev)) return 'ev-gate';
+  return '';
+}
+function badge(cls, label, txt){
+  return '<span class="badge ' + cls + '"><span class="lbl">' + esc(label) +
+    '</span> ' + esc(txt) + '</span>';
+}
+
+/* the one-line headline: red when the run is a failure, so an install that
+   never returned cannot read as a neutral dash */
+function whyHTML(s){
+  var w = s.headline || {};
+  var lvl = w.level === 'ok' ? 'ok' : (w.level === 'bad' ? 'bad' : 'warn');
+  return {cls: 'why ' + lvl, txt: w.text || 'no verdict yet'};
+}
+
+/* ---- one stream row: compact summary + the full raw payload ---- */
+function rx(re, s){ var m = re.exec(s || ''); return m ? m[1] : ''; }
+function rowHTML(r){
+  var j = r.json || {}, ev = r.event, su = '';
+  var cut = !r.json && String(r.body || '').slice(0, 1) === '{';
+  if (ev.lastIndexOf('stage/', 0) === 0) {
+    var d = j.dump || {};
+    var cx = d.clientX || rx(/"clientX"\s*:\s*"(0x[0-9a-fA-F]+)"/, r.body);
+    var nn = (j.n === undefined ? rx(/"n"\s*:\s*(\d+)/, r.body) : j.n);
+    su = (nn !== '' ? 'n=<b>' + esc(nn) + '</b> ' : '') +
+         'clientX=<b>' + esc(cx) + '</b>' +
+         (d.R ? ' R=<b>' + esc(d.R) + '</b>' : '');
+  } else if (ev.lastIndexOf('batch', 0) === 0) {
+    var landed = (j.landed !== undefined ? j.landed : rx(/"landed"\s*:\s*(\d+)/, r.body));
+    var st = j.stages;
+    var marks = '';
+    if (!st) {
+      var names = '', mm = /"stage":"([a-z0-9]+)"|"clientX"\s*:\s*"(0x[0-9a-fA-F]+)"/g;
+      var pairs = [], nm = null;
+      r.body.replace(/"stage":"([a-z0-9]+)"|"clientX"\s*:\s*"(0x[0-9a-fA-F]+)"/g,
+        function (_, name, cx) {
+          if (name) { if (nm) pairs.push(nm); nm = name; }
+          else if (nm) { pairs.push(nm + (/^0x0+$/i.test(cx) ? '\u2717' : '\u2713')); nm = null; }
+          return '';
+        });
+      if (nm) pairs.push(nm);
+      marks = pairs.join(' ');
+    } else {
+      marks = st.map(function (s) {
+        if (!s.dump) return s.stage + '\u2013';
+        return s.stage + (/^0x0+$/i.test(String(s.dump.clientX)) ? '\u2717' : '\u2713');
+      }).join(' ');
+    }
+    su = 'landed=<b>' + esc(landed) + '</b>' +
+         (j.hit === undefined ? '' : ' hit=' + esc(j.hit)) +
+         (j.spray === undefined ? '' : ' spray=' + esc(j.spray)) +
+         (marks ? ' [' + esc(marks) + ']' : '');
+  } else if (ev === 'D') {
+    su = 'pageY=<b>' + esc(j.pageY) + '</b> D=<b>' + esc(j.D) + '</b>' +
+         (j.A ? ' A=' + esc(j.A) : '');
+  } else if (ev === 'write' || ev === 'wdone') {
+    Object.keys(j).slice(0, 6).forEach(function (k) {
+      su += (su ? ' ' : '') + k + '=<b>' + esc(j[k]) + '</b>';
+    });
+    if (cut) su += rx(/"err"\s*:\s*"([^"]*)"/, r.body) ?
+      ' err=<b>' + esc(rx(/"err"\s*:\s*"([^"]*)"/, r.body)) + '</b>' : '';
+  } else if (ev === 'ws/result' || ev === 'live/result' || ev === 'cmd/result') {
+    ['status','ready','win_ms','pwin_ms','n','ok','ret','err','skipped','via']
+      .forEach(function (k) {
+        if (k in j) su += (su ? ' ' : '') + k + '=<b>' + esc(j[k]) + '</b>';
+      });
+  } else {
+    su = esc(String(r.flat || '').slice(0, 160));
+  }
+  if (cut) su += ' <span class="dim">\u27f2cut@3400</span>';
+  var tg = (tag && r.tag !== tag) ? '<span class="tg">' + esc(r.tag.slice(tag.length)) + '</span>' : '';
+  return '<div class="row" data-i="' + r.i + '">' +
+    '<span class="t">' + esc(hhmmss(r.time)) + '</span>' + tg +
+    ' <span class="ev ' + evClass(ev) + '">' + esc(ev || '-') + '</span> ' +
+    '<span class="su">' + su + '</span>' +
+    '<details class="raw"><summary>raw</summary><pre>' +
+    esc(r.body || r.flat || '') + '</pre></details></div>';
+}
+
+/* ---- header ---- */
+var lastHdr = '';
+function headerHTML(s){
+  var v = s.verdict || {}, c = s.counts || {}, dev = s.device || {};
+  var bm = v.boot_mode || 'unknown';
+  var bmCls = bm === 'good' ? 'ok' : (bm.indexOf('bad') === 0 ? 'bad' : 'warn');
+  var rc = v.recovery || '?';
+  var rcCls = rc === 'none' ? 'ok' : 'warn';
+  var rv = v.run_verdict || '';
+  var rvCls = rv.indexOf('READY') >= 0 && rv.indexOf('NOT') < 0 ? 'ok' : 'bad';
+  var h = '';
+  h += badge(bmCls, 'boot_mode', bm);
+  h += badge(rcCls, 'recovery', rc);
+  if (rv) h += badge(rvCls, 'ready?', rv);
+  if (v.unknown_reason) h += badge('plain', 'unknown', v.unknown_reason);
+  if (c.budget) h += badge('warn', 'flag', 'budget');
+  return h;
+}
+
+/* the chain ladder: a tick for a rung that reported, a dim dash for one the run
+   never reached.  No cross: an absent beacon is not a failed stage. */
+function ladderHTML(g){
+  var rows = g.ladder || [];
+  if (!rows.length) return '<span class="dim">no data</span>';
+  var out = rows.map(function(r){
+    return '<span class="chip ' + (r.reached ? 'ok' : 'miss') + '">' +
+      (r.reached ? '\u2705 ' : '\u2014 ') + esc(r.name) + '</span>';
+  }).join('');
+  if (g.budget) out += '<span class="chip warn">\u26a0 budget</span>';
+  return out;
+}
+
+/* the READY gate: tick true, cross false, and -- the point of `expected` --
+   a cross for a gate the installer was called for and never reported, but a
+   dim dash when the run died before the installer was ever asked. */
+function readyHTML(g){
+  var rows = g.ready || [];
+  if (!rows.length) return '<span class="dim">n/a</span>';
+  return rows.map(function(r){
+    var st = r.state, exp = r.expected === true;
+    var cls = st === true ? 'ok' : (st === false || exp ? 'no' : 'miss');
+    var mark = st === true ? '\u2705' : (st === false || exp ? '\u274c' : '\u2014');
+    var tail = '';
+    if (st === false) tail = ' <span class="dim">(reported false)</span>';
+    else if (st === null && exp) tail = ' <span class="dim">(no return)</span>';
+    else if (st === null) tail = ' <span class="dim">(never asked)</span>';
+    return '<span class="chip ' + cls + '" title="' + esc(r.note || '') + '">' +
+      mark + ' ' + esc(r.name) + tail + '</span>';
+  }).join('');
+}
+function renderHeader(s){
+  var dev = s.device || {};
+  var src = String(dev.source || '');
+  var m = /([A-Za-z]+\d+,\d+)/.exec(src);
+  var devTxt = (m ? m[1] : (src || 'unknown device')) +
+    (dev.key ? ' \u00b7 ' + dev.key : '') +
+    ((dev.carrier || dev.resolver) ?
+      ' \u00b7 ' + (dev.carrier || '?') + '/' + (dev.resolver || '?') : '');
+  $('dev').textContent = devTxt;
+  var ses = s.session;
+  $('ses').innerHTML = ses
+    ? '#' + esc(ses.n) + ' since ' + esc(hhmmss(ses.since)) +
+      ' <span class="dim">(' + esc(ses.def) + ')</span>'
+    : '<span class="dim">n/a (log has no per-line stamps)</span>';
+  $('run').innerHTML = '<b class="plain">' + esc(s.tag || '(no tag)') + '</b>' +
+    (s.last ? ' <span class="dim">last ' + esc(s.last.event) +
+      (s.last.ago_s != null ? ' ' + Math.round(s.last.ago_s) + 's ago' : '') + '</span>' : '') +
+    ' <span class="dim">' + esc((s.counts || {}).beacons || 0) + ' beacons</span>';
+  var d = s.D;
+  var w = whyHTML(s);
+  $('why').className = w.cls;
+  $('why').textContent = w.txt;
+  $('ver').innerHTML = headerHTML(s) +
+    (d && d.D ? '<span class="badge ' + hexcls(d.D) + '"><span class="lbl">D</span> ' +
+      esc(d.D) + '</span>' : '');
+  $('d').innerHTML = d
+    ? 'pageY=<span class="' + hexcls(d.pageY) + '">' + esc(d.pageY) + '</span>' +
+      (d.at ? ' <span class="dim">at ' + esc(hhmmss(d.at)) + '</span>' : '')
+    : '<span class="dim">no /D beacon</span>';
+  var g = s.gates || {};
+  $('gates').innerHTML = ladderHTML(g);
+  $('ready').innerHTML = readyHTML(g);
+  $('live').className = 'live' + (s.live ? ' on' : '');
+  var ls = s.log_stat || {};
+  var age = (ls.now_epoch && ls.mtime) ? Math.max(0, Math.round(ls.now_epoch - ls.mtime)) : null;
+  $('sub').textContent = (s.log || '').split('/').pop() +
+    (age != null ? ' \u00b7 wrote ' + age + 's ago' : '');
+}
+
+/* ---- polling ---- */
+var maxI = -1;                       /* the newest rendered row's log index */
+var renderedTag = null;
+var box = $('stream');
+
+function trim(){
+  while (box.children.length > n) box.removeChild(box.lastChild);
+}
+function renderLog(d){
+  if (d.tag !== renderedTag) { box.innerHTML = ''; maxI = -1; renderedTag = d.tag; }
+  var rows = d.rows || [];
+  if (!rows.length && maxI < 0) {
+    box.innerHTML = '<div class="row dim">no beacons for this tag yet</div>';
+    return;
+  }
+  var frag = document.createDocumentFragment();
+  var added = 0;
+  for (var k = 0; k < rows.length; k++) {
+    if (rows[k].i <= maxI) break;    /* rows arrive newest first */
+    var tmp = document.createElement('div');
+    tmp.innerHTML = rowHTML(rows[k]);
+    frag.appendChild(tmp.firstChild);
+    added++;
+  }
+  if (added) {
+    maxI = Math.max(maxI, rows[0].i);
+    var stale = box.firstChild;
+    if (stale && stale.classList && stale.classList.contains('dim')) box.innerHTML = '';
+    box.insertBefore(frag, box.firstChild);
+    trim();
+  }
+}
+function fail(msg){ $('st').textContent = '\u26a0 ' + msg + ' (retrying)'; }
+
+/* ---- the stream (push), and the 2 s poll it replaced (fallback) ----
+   `mode` is which one is live.  The poll is NOT dead code: an older server.py
+   answers /live/summary and /live/log but not /live/stream, so the fallback is
+   both the rollback path and the compatibility path. */
+var mode = 'sse';
+var es = null;                  /* the EventSource, while it is open */
+var pollTimer = null;           /* the fallback interval */
+var lastHeard = 0;              /* ms, the last byte the stream gave us */
+
+function startPoll(){
+  mode = 'poll';
+  if (pollTimer) return;
+  poll();
+  pollTimer = setInterval(poll, 2000);
+}
+function stopPoll(){
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+function stopStream(){
+  if (es) { try { es.close(); } catch (x) {} es = null; }
+}
+function streamUrl(){
+  /* n can change with the tag form; a reconnect must carry the same view */
+  return '/live/stream?tag=' + encodeURIComponent(tag) + '&n=' + n;
+}
+function onSummary(ev){
+  lastHeard = Date.now();
+  var s;
+  try { s = JSON.parse(ev.data); } catch (x) { return; }
+  if (!s || s.ok === false) { fail('summary'); return; }
+  if (!tag && s.tag) { tag = s.tag; $('tag').placeholder = 'newest (' + s.tag + ')'; }
+  var snap = JSON.stringify(s);
+  if (snap !== lastHdr) { renderHeader(s); lastHdr = snap; }
+  $('st').textContent = '';
+}
+function onLog(ev){
+  lastHeard = Date.now();
+  var d;
+  try { d = JSON.parse(ev.data); } catch (x) { return; }
+  if (!d || d.ok === false) { fail('stream'); return; }
+  renderLog(d);
+}
+function startStream(){
+  stopStream();
+  if (typeof EventSource !== 'function') { startPoll(); return; }
+  var e;
+  try { e = new EventSource(streamUrl()); } catch (x) { startPoll(); return; }
+  es = e;
+  mode = 'sse';
+  e.addEventListener('summary', onSummary);
+  e.addEventListener('log', onLog);
+  /* the server's 15 s heartbeat: proves the socket is alive while idle */
+  e.addEventListener('ping', function () { lastHeard = Date.now(); });
+  e.onopen = function () {
+    lastHeard = Date.now();
+    stopPoll();
+    $('st').textContent = '';
+  };
+  e.onerror = function () {
+    /* EventSource reconnects by itself; only a CLOSED stream (a server that
+       answers 404/405, or one that keeps dropping us) falls back to polling */
+    if (e.readyState === 2) { stopStream(); startPoll(); }
+  };
+}
+/* A half-open socket looks healthy to EventSource: no error, no frames.  Three
+   missed heartbeats means the view is stale, and a stale view is worse than a
+   poll - so treat silence as death and fall back. */
+setInterval(function () {
+  if (es && lastHeard && Date.now() - lastHeard > 45000) {
+    stopStream();
+    startPoll();
+  }
+}, 10000);
+
+function poll(){
+  var t = encodeURIComponent(tag);
+  fetch('/live/summary?tag=' + t, {cache: 'no-store'})
+    .then(function (r) { return r.json(); })
+    .then(function (s) {
+      if (!tag && s.tag) { tag = s.tag; $('tag').placeholder = 'newest (' + s.tag + ')'; }
+      var snap = JSON.stringify(s);
+      if (snap !== lastHdr) { renderHeader(s); lastHdr = snap; }
+      $('st').textContent = '';
+    })
+    .catch(function () { fail('summary'); });
+  fetch('/live/log?tag=' + t + '&n=' + n, {cache: 'no-store'})
+    .then(function (r) { return r.json(); })
+    .then(renderLog)
+    .catch(function () { fail('stream'); });
+}
+
+$('tagform').addEventListener('submit', function (e) {
+  e.preventDefault();
+  tag = $('tag').value.trim();
+  var nn = parseInt($('n').value, 10);
+  n = Math.min(Math.max(isNaN(nn) ? 50 : nn, 1), 500);
+  var qs = tag ? '?tag=' + encodeURIComponent(tag) : '';
+  try { history.replaceState('', '', location.pathname + qs); } catch (x) {}
+  maxI = -1; renderedTag = null; box.innerHTML = ''; lastHdr = '';
+  if (mode === 'sse') startStream(); else poll();
+});
+
+/* ---- manual run: the same chain URL the driver fires -------------------
+   Nothing in the URL is spelled here.  The levers and the device's os= come
+   from /params?json=1, whose single source is server.py:LEVERS (the driver
+   reads the same constant over /params/levers), because two copies of a lever
+   is two answers to "what was this sweep run with".  os= is the device's real
+   ProductVersion read host-side with pymobiledevice3 -- never a UA parse
+   (both phones ship a frozen "iPhone OS 18_7" compat token) and never a
+   27.0 default.  u= is the only per-click value; the driver refuses a reused
+   tag, so it carries the second of the click. */
+var P = null;                        /* the /params answer, once read */
+var lastManual = '';
+function note(cls, txt){
+  var el = $('mannote');
+  el.className = cls;
+  el.textContent = txt;
+}
+function paramsReady(){ return !!(P && P.page && P.levers && /^\d+\.\d+/.test(P.os || '')); }
+function showParams(){
+  var btn = $('runman');
+  btn.disabled = !paramsReady();
+  if (paramsReady()) {
+    note('dim', 'os=' + P.os + (P.model ? ' \u00b7 ' + P.model : '') +
+      (P.build ? ' ' + P.build : '') +
+      ' \u00b7 runs the chain in THIS tab; come back and the beacons are in /live/log');
+  } else {
+    note('warn', '\u26a0 Manual run needs os= and the levers from /params ' +
+      ((P && P.why) ? '(' + P.why + ') ' : '') +
+      '\u2014 restart server.py so it serves them');
+  }
+}
+function readParams(cb){
+  fetch('/params?json=1', {cache: 'no-store'})
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      P = d || null;
+      if (P && !P.why && !P.os) P.why = 'no os for this server\u2019s device';
+      showParams();
+      if (cb) cb(paramsReady());
+    })
+    .catch(function () {
+      P = {why: '/params unreachable'};
+      showParams();
+      if (cb) cb(false);
+    });
+}
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+function manualTag(){
+  var d = new Date();
+  var id = 'manual-' + d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) +
+    pad2(d.getUTCDate()) + 'T' + pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()) +
+    pad2(d.getUTCSeconds());
+  /* two clicks inside one second must still be two tags: a reused tag is
+     REFUSED by the driver's ledger, and the second click would go nowhere */
+  if (id === lastManual) id += '-' + ('00' + d.getUTCMilliseconds()).slice(-3);
+  lastManual = id;
+  return id;
+}
+function manualUrl(){
+  return P.page + '?u=' + encodeURIComponent(manualTag()) +
+    '&os=' + encodeURIComponent(P.os) + '&' + P.levers;
+}
+$('runman').addEventListener('click', function () {
+  /* re-read on the click: the device can be re-cabled/replaced between
+     page loads, and this is the one moment os= must be true */
+  readParams(function (ok) { if (ok) location.assign(manualUrl()); });
+});
+readParams();
+
+/* one EventSource for the whole page life; every re-subscribe (the tag form)
+   reopens it with the new query, and any failure lands on the 2 s poll */
+startStream();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+{
+  "chip": "A19",
+  "build": "24A437",
+  "label": "A19, iOS 27.0 (24A437), measured from the extracted iPhone18,5 dyld shared cache",
+  "models": [
+    "iPhone18,5"
+  ],
+  "producer": "0x271421d90",
+  "slots": {
+    "_stat64": "0x1e84fc308",
+    "_fstat64": "0x1e84fc320",
+    "_read": "0x1e84fc368",
+    "_lstat64": "0x1e84fc530",
+    "_close": "0x271421f60",
+    "_dup": "0x271421f88",
+    "_lseek": "0x271422088",
+    "_open": "0x2714220c8",
+    "_write": "0x271422190",
+    "pivot": "0x1eb3a9308"
+  },
+  "targets": {
+    "_stat64": "0x237efd83c",
+    "_fstat64": "0x237ef83d4",
+    "_read": "0x237efcee0",
+    "_lstat64": "0x237efd61c",
+    "_close": "0x237ef82d8",
+    "_dup": "0x237efe238",
+    "_lseek": "0x237ef83a4",
+    "_open": "0x237efd758",
+    "_write": "0x237efc028",
+    "pivot": "0x1a353425c"
+  },
+  "qwords": {
+    "_stat64": "0x80200000b7efd83c",
+    "_fstat64": "0x80200000b7ef83d4",
+    "_read": "0x80200000b7efcee0",
+    "_lstat64": "0x80200000b7efd61c",
+    "_close": "0x80100000b7ef82d8",
+    "_dup": "0x80100000b7efe238",
+    "_lseek": "0x80100000b7ef83a4",
+    "_open": "0x80100000b7efd758",
+    "_write": "0x80100000b7efc028",
+    "pivot": "0x803000002353425c"
+  },
+  "provenance": {
+    "_stat64": "MEASURED",
+    "_fstat64": "MEASURED",
+    "_read": "MEASURED",
+    "_lstat64": "MEASURED",
+    "_close": "MEASURED",
+    "_dup": "MEASURED",
+    "_lseek": "MEASURED",
+    "_open": "MEASURED",
+    "_write": "MEASURED",
+    "pivot": "MEASURED"
+  },
+  "labels": {
+    "_stat64": "MEASURED",
+    "_fstat64": "MEASURED",
+    "_read": "MEASURED",
+    "_lstat64": "MEASURED",
+    "_close": "MEASURED",
+    "_dup": "MEASURED",
+    "_lseek": "MEASURED",
+    "_open": "MEASURED",
+    "_write": "MEASURED",
+    "pivot": "MEASURED"
+  },
+  "source": "dyld shared cache scan (slotcensus.py) of 24A437__iPhone18,5; scan_24A437_1805.json"
+}

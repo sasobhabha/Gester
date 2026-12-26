@@ -1,0 +1,5 @@
+files 85 segs 106 images 4315
+images matching 'WebCore': [('0x19ffc8000', '/System/Library/PrivateFrameworks/WebCore.framework/WebCore'), ('0x29b967000', '/System/Library/PrivateFrameworks/WebCore.framework/Frameworks/libANGLE-shared.dylib'), ('0x29bd14000', '/System/Library/PrivateFrameworks/WebCore.framework/Frameworks/libwebrtc.dylib'), ('0x2a7cc3000', '/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore')]
+pattern hits: [('0x1a28d78d4', '/System/Library/PrivateFrameworks/WebCore.framework/WebCore', '__TEXT', '030040a97f081fd67f2303d5fa67bba9f85f01a9f65702a9')]
+== target 0x1a28d78d4 (/System/Library/PrivateFrameworks/WebCore.framework/WebCore __TEXT) low32=0x228d78d4 next24=030040a97f081fd67f2303d5fa67bba9f85f01a9f65702a9
+   slot 0x1f0bb6b20 q=80200000228d78d4 key=0 ad=0 div=0x0 dyld_shared_cache_arm64e.33.dylddata ip=1

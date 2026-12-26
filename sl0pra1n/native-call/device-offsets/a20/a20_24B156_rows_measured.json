@@ -1,0 +1,235 @@
+{
+ "table": "A20|24B156",
+ "census": "broad_24B156_1903.json (iPhone19,3 slice of the shared 24B156 IPSW, remote-selective)",
+ "meta": {
+  "chip": "A20",
+  "model": "iPhone19,3",
+  "build": "24B156"
+ },
+ "rows": {
+  "_access": {
+   "slot": "0x1ef77e218",
+   "target": "0x239aec4d4",
+   "qword": "80200000b9aec4d4",
+   "key": 0,
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_chmod": {
+   "slot": "0x2775698e0",
+   "target": "0x239af4de8",
+   "qword": "80100000b9af4de8",
+   "key": 0,
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_chown": {
+   "slot": "0x2775698e8",
+   "target": "0x239af0708",
+   "qword": "80100000b9af0708",
+   "key": 0,
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_fchmod": {
+   "slot": "0x1ef77e338",
+   "target": "0x239aeea44",
+   "qword": "80200000b9aeea44",
+   "key": 0,
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_fchown": {
+   "slot": "0x1ef77e3c8",
+   "target": "0x239aeb4e8",
+   "qword": "80200000b9aeb4e8",
+   "key": 0,
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_fcntl": {
+   "slot": "0x1ef77e290",
+   "target": "0x239aebae0",
+   "qword": "80200000b9aebae0",
+   "key": 0,
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_ftruncate": {
+   "slot": "0x1ef77e278",
+   "target": "0x239aee1b0",
+   "qword": "80200000b9aee1b0",
+   "key": 0,
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_getcwd": {
+   "slot": "0x1ef77e230",
+   "target": "0x187cf9b5c",
+   "qword": "8020000007cf9b5c",
+   "key": 0,
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_getegid": {
+   "slot": "0x2775697b8",
+   "target": "0x239aecc08",
+   "qword": "80100000b9aecc08",
+   "key": 0,
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "note": "spec slot (census cell+0x61439a0) had no hit on 24B156: the cm-slab get-* block moved within the slab; measured at this slot instead"
+  },
+  "_geteuid": {
+   "slot": "0x1ef77e3e0",
+   "target": "0x239aeca10",
+   "qword": "80200000b9aeca10",
+   "key": 0,
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_geteuid2": {
+   "slot": "0x2775697b0",
+   "target": "0x239aeca10",
+   "qword": "80100000b9aeca10",
+   "key": 0,
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "note": "spec slot (census cell+0x61439a0) had no hit on 24B156: the cm-slab get-* block moved within the slab; measured at this slot instead"
+  },
+  "_getgid": {
+   "slot": "0x2775697c0",
+   "target": "0x239af3054",
+   "qword": "80100000b9af3054",
+   "key": 0,
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "note": "spec slot (census cell+0x61439a0) had no hit on 24B156: the cm-slab get-* block moved within the slab; measured at this slot instead"
+  },
+  "_getuid": {
+   "slot": "0x2775697d8",
+   "target": "0x239aecdd4",
+   "qword": "80100000b9aecdd4",
+   "key": 0,
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH",
+   "note": "spec slot (census cell+0x61439a0) had no hit on 24B156: the cm-slab get-* block moved within the slab; measured at this slot instead"
+  },
+  "_mkdir": {
+   "slot": "0x1ef77e398",
+   "target": "0x239aec348",
+   "qword": "80200000b9aec348",
+   "key": 0,
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_mkdtemp": {
+   "slot": "0x277569a38",
+   "target": "0x187d0430c",
+   "qword": "8010000007d0430c",
+   "key": 0,
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_mmap": {
+   "slot": "0x1ef77e3f8",
+   "target": "0x239aecc78",
+   "qword": "80200000b9aecc78",
+   "key": 0,
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_munmap": {
+   "slot": "0x1ef77e410",
+   "target": "0x239aed20c",
+   "qword": "80200000b9aed20c",
+   "key": 0,
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_openat": {
+   "slot": "0x277569a68",
+   "target": "0x239aec778",
+   "qword": "80100000b9aec778",
+   "key": 0,
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_opendir": {
+   "slot": "0x277569a78",
+   "target": "0x187ce864c",
+   "qword": "8010000007ce864c",
+   "key": 0,
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_pread": {
+   "slot": "0x1ef77e2c0",
+   "target": "0x239ae71b4",
+   "qword": "80200000b9ae71b4",
+   "key": 0,
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_readdir": {
+   "slot": "0x277569a90",
+   "target": "0x187ce87b8",
+   "qword": "8010000007ce87b8",
+   "key": 0,
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_readlink": {
+   "slot": "0x1ef77e458",
+   "target": "0x239aeb980",
+   "qword": "80200000b9aeb980",
+   "key": 0,
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_rename": {
+   "slot": "0x277569ad0",
+   "target": "0x239aeb3a0",
+   "qword": "80100000b9aeb3a0",
+   "key": 0,
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_rmdir": {
+   "slot": "0x1ef77e3b0",
+   "target": "0x239aeba30",
+   "qword": "80200000b9aeba30",
+   "key": 0,
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_symlink": {
+   "slot": "0x277569b08",
+   "target": "0x239af4668",
+   "qword": "80100000b9af4668",
+   "key": 0,
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_umask": {
+   "slot": "0x277569b10",
+   "target": "0x239af0588",
+   "qword": "80100000b9af0588",
+   "key": 0,
+   "owner": "/usr/lib/system/libsystem_containermanager.dylib",
+   "owner_seg": "__AUTH"
+  },
+  "_unlink": {
+   "slot": "0x1ef77e368",
+   "target": "0x239aec3a0",
+   "qword": "80200000b9aec3a0",
+   "key": 0,
+   "owner": "/usr/lib/libsqlite3.dylib",
+   "owner_seg": "__AUTH"
+  }
+ },
+ "n_measured": 27,
+ "n_expected": 27,
+ "problems": [],
+ "notes": "spec slots are census cell + d_cm/+d_sq from SUBQ-DEVICES 4.4; 23/27 matched exactly. The four containermanager get-* cells moved WITHIN the slab on 24B156 (measured at 0x2775697b0..d8). Within-image ordering is not build-invariant even though the slab base is."
+}

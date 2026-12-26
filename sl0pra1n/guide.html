@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<!-- guide.html - manual-guided driverless conductor page (RESEARCH.md §3.2.2).
+     Served at /guide.html and the short alias /g.  No WebDriver, no Web Inspector,
+     no HID, no automation session: the operator drives Safari by hand and this
+     page only reads /params and /live/log on the same origin. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="w18-probe-tail" content="probe=1&skippool=1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<title>w18 manual guide</title>
+<style>
+:root{--bg:#0b0d10;--fg:#eef2f6;--dim:#93a0ad;--line:#242d37;
+  --ok:#31d158;--bad:#ff4d5e;--warn:#ffb340;--cyan:#7fd4ff;--violet:#bf8fff;--orange:#ff9f0a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%}
+body{padding:12px 12px calc(20px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+h1{font-size:19px;margin:0 0 4px;font-weight:800;letter-spacing:.01em}
+h2{font-size:15px;margin:16px 0 6px;color:var(--cyan)}
+.origin{font:13px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:var(--cyan);word-break:break-all;margin-bottom:8px}
+.warnbox{border:1px solid #7a5a1e;background:#211a0d;color:#ffd58a;
+  border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.4}
+.warnbox.red{border-color:#822733;background:#1b1114;color:#ff9a9a}
+.dim{color:var(--dim)}
+.small{font-size:13px;line-height:1.35}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.tagbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+.tag{font:800 26px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:var(--fg);word-break:break-all;margin:3px 0}
+.meta{font:12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:var(--dim);word-break:break-word}
+button{display:block;width:100%;min-height:56px;margin:8px 0;padding:12px 14px;
+  border-radius:12px;border:1px solid #3a4552;background:#1a212a;color:var(--fg);
+  font:700 17px/1.25 inherit;cursor:pointer;touch-action:manipulation}
+button:active{opacity:.65}
+button[disabled]{opacity:.45;border-color:#3a4552;background:#141a21;color:var(--dim)}
+button.primary{border-color:#2c6a45;background:#13251b;color:#9fe6b4}
+button.danger{border-color:#822733;background:#241216;color:#ffb0b0}
+button.warn{border-color:#7a5a1e;background:#211a0d;color:#ffd58a}
+button.smallbtn{min-height:44px;font-size:14px;padding:8px 10px}
+.state{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}
+.stateTitle{font-size:17px;font-weight:800;margin-bottom:4px}
+.stateBody{font-size:14.5px;line-height:1.45;color:#d7e0e8}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#10151a}
+.card.good{border-color:#1d6b3a;background:#0e1d14}
+.card.bad{border-color:#822733;background:#1b1114}
+.card.warn{border-color:#7a5a1e;background:#1d170c}
+.card h3{font-size:16px;margin:0 0 6px}
+.card p{margin:6px 0}
+.card ol,.card ul{margin:6px 0 6px 20px;padding:0}
+.card li{margin:4px 0}
+pre{white-space:pre-wrap;word-break:break-word;background:#080b0e;
+  border:1px solid var(--line);border-radius:8px;padding:8px;margin:6px 0;
+  font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#c9d4de}
+.fullcopy{font-size:14px;line-height:1.45;color:#ffe1a6;background:#1b170d;
+  border:1px solid #7a5a1e;border-radius:8px;padding:9px 10px;margin:8px 0}
+[hidden]{display:none !important}
+@media (min-width:560px){body{padding:16px}}
+</style>
+</head>
+<body>
+<h1>w18 manual guide</h1>
+<div id="origin" class="origin">origin: reading&hellip;</div>
+<div id="netwarn" class="warnbox red" hidden><b>PLAIN HTTP REFUSED.</b> HTTPS is mandatory for the draw test: plain HTTP runs WebContent.EnhancedSecurity, a different process and the wrong TZone draw. Open <span class="mono">https://&lt;mac-ip&gt;:&lt;port&gt;/g</span>.</div>
+
+<div class="warnbox"><b>ONE TAB ONLY.</b> Do not switch tabs, do not lock the phone, and set <b>Settings &gt; Display &amp; Brightness &gt; Auto-Lock = Never</b> before a run. The chain page goes blank in the middle by design. Close every other tab once. No WebDriver, no Web Inspector, no HID, no automation session &mdash; you drive Safari by hand.</div>
+
+<div class="tagbox">
+  <div class="label">current tag (fresh per attempt)</div>
+  <div id="tag" class="tag">none</div>
+  <div id="mode" class="meta">mode: &mdash;</div>
+  <div id="locknote" class="meta"></div>
+  <div id="meta" class="meta">last beacon: &mdash;</div>
+</div>
+
+<div id="paramsnote" class="meta" style="margin:6px 0 2px">reading /params?json=1 and /params/levers&hellip;</div>
+<button id="btnProbe" class="primary" type="button" disabled>Test draw (fast probe, 30&ndash;90 s)</button>
+<button id="btnFull" class="primary" type="button" disabled>Run the full chain</button>
+<div class="meta small">Test draw uses <span class="mono">probe=1&amp;skippool=1</span> plus the harness/probe levers (<span class="mono">probe_levers</span> from /params, or /r/&lt;tag&gt;?m=probe). Run the full chain uses <span class="mono">LEVERS</span> (<span class="mono">levers</span> from /params, or /r/&lt;tag&gt;?m=full). Every tap generates a NEW tag and navigates this same tab with <span class="mono">location.assign</span>; it never reloads or reuses a tag.</div>
+
+<div class="state">
+  <div id="stateTitle" class="stateTitle">READY</div>
+  <div id="stateBody" class="stateBody">Tap <b>Test draw</b> to probe the current boot. The page will go blank after ~60 s by design; press Safari's Back button (always safe) to return here and read the result.</div>
+</div>
+
+<div id="goodBox" class="card good" hidden>
+  <h3>GOOD DRAW (D = <span id="goodD">0x0</span>)</h3>
+  <p>Keep this boot &mdash; a good boot is the asset. Do not reboot for any reason. The draw is good; the chain may still fail and then it is a retry, not a reboot.</p>
+  <div class="fullcopy">The chain runs now. 5-10 minutes. The page goes blank in the middle by design. Do not touch the phone, do not switch tabs, do not lock it.
+
+If it finishes you will see a panel on the page -- leave that tab ALONE (it holds the live primitives).
+If it dies: come back here (Back) and I will tell you what to do.</div>
+  <button id="btnFull2" class="primary" type="button" disabled>Run the full chain</button>
+  <button id="btnWantReboot" class="smallbtn danger" type="button">Reboot anyway (second confirmation required &mdash; spends the good draw)</button>
+</div>
+
+<div id="rebootBox" class="card bad" hidden>
+  <h3>BAD DRAW on this boot (D = <span id="badD">0x0</span>).</h3>
+  <p>The reclaim cannot land on this boot. Reboot the PHONE (never the Mac):</p>
+  <ol>
+    <li>Hold Side + Volume Up (or Settings &gt; General &gt; Shut Down).</li>
+    <li>Slide "slide to power off". Wait 30 s.</li>
+    <li>Hold Side until the Apple logo. Wait for the lock screen.</li>
+    <li>Unlock. If Wi-Fi dropped, rejoin the Mac's hotspot.</li>
+    <li>Tap Safari. This guide may be restored; if not, open:<br>
+      <span id="rebootUrl" class="mono">https://&lt;mac-ip&gt;:8443/g</span></li>
+  </ol>
+  <button id="btnRebooted" class="primary" type="button">I rebooted -- test again</button>
+</div>
+
+<div id="forceBox" class="card warn" hidden>
+  <h3>The page died (no result, no new beacons).</h3>
+  <p><b>Force-quit Safari -- do NOT reboot:</b></p>
+  <ol>
+    <li>Swipe up from the bottom and hold.</li>
+    <li>Flick the Safari card up.</li>
+    <li>Tap Safari. Open: <span id="forceUrl" class="mono">https://&lt;mac-ip&gt;:8443/g</span></li>
+  </ol>
+  <p>This does not change the draw: a fresh Safari keeps the same boot.</p>
+  <p class="small">If the page reloads by itself, wait -- it is the same tag. Come back here only with Safari's Back button (pressing Back twice is discouraged).</p>
+  <button id="btnRetry" class="primary" type="button">Force-quit done &mdash; retry with a fresh tag (same boot, NO REBOOT)</button>
+</div>
+
+<div id="landedBox" class="card good" hidden>
+  <h3>LANDED.</h3>
+  <p>Go back to that tab and read the panel; do not reload it. Leave that tab ALONE &mdash; it holds the live primitives. Never attach Web Inspector while the run is active; attach only when idle after the landing.</p>
+</div>
+
+<div id="landedFailBox" class="card warn" hidden>
+  <h3>It landed but the install failed.</h3>
+  <p>Force-quit and retry; no reboot. <span id="gateDetail" class="small"></span></p>
+</div>
+
+<div id="noRowsBox" class="card warn" hidden>
+  <h3>No beacons: wrong URL/host, Wi-Fi, or the page never loaded. Check the URL first.</h3>
+  <p>Check that Safari opened <span class="mono">https://&lt;mac-ip&gt;:8443/g</span> and the chain URL on the same origin, that Wi-Fi/hotspot is joined, and that the page actually loaded. If Safari says the certificate is invalid, the CA trust is gone &mdash; re-provision it with <span class="mono">tools/trust-ca.sh</span>.</p>
+</div>
+
+<div id="nofakeBox" class="card warn" hidden>
+  <h3>The page failed (no-fake / fonts / API).</h3>
+  <p>This is not a draw verdict. Force-quit Safari and retry; same boot, no reboot.</p>
+</div>
+
+<div id="defuseBox" class="card good" hidden>
+  <h3>Repair / defuse beacon present.</h3>
+  <p id="defuseDetail">Reading /defuse&hellip;</p>
+  <p class="small">Repair/defuse rows are read from this tag's beacons. Read the panel on the chain page for the live state; do not reload the landed tab and do not reboot.</p>
+</div>
+
+<div id="secondBox" class="card bad" hidden>
+  <h3>Second confirmation required</h3>
+  <p id="secondText">A GOOD draw is locked. Rebooting spends the good boot (the asset). Do not reboot unless you really mean to lose it.</p>
+  <button id="btnConfirmReboot" class="danger" type="button">Confirm: show reboot ritual and spend this good draw</button>
+  <button id="btnCancelConfirm" class="smallbtn" type="button">Cancel &mdash; keep this good boot</button>
+</div>
+
+<h2>Post-mortem: localStorage['c43aim'] last log lines</h2>
+<pre id="aim">(no c43aim log yet)</pre>
+<p class="meta small">The chain page writes <span class="mono">localStorage['c43aim'] = {u, log}</span> synchronously before the post-free window, but it is not written under <span class="mono">ISOND</span>; an absent or stale log after a crash is normal.</p>
+
+<h2>Honest limits</h2>
+<ul class="small dim">
+  <li><b>nc/* glue rows are not tag-scoped.</b> They pile under the unprefixed tag <span class="mono">nc</span>, so <span class="mono">/live/log?tag=&lt;tag&gt;</span> cannot show them and this guide never claims a <span class="mono">nc/done</span>. Read the panel on the chain page instead.</li>
+  <li><b>A hung renderer is invisible here.</b> The guide only sees beacons; if the screen is frozen and rows stopped, your eyes are the detector: force-quit Safari (same boot, no reboot).</li>
+  <li><b>This page polls /live/log every 2 s while visible</b> (not the heavy /status) and reads /params once; it never drives Safari, WebDriver, HID, or the device.</li>
+  <li><b>Re-probe after a reboot</b> from the bookmark or the printed <span class="mono">/g</span> URL. Safari restore after force-quit/reboot is unpredictable; do not rely on restored chain tabs.</li>
+</ul>
+
+<script>
+(function(){
+"use strict";
+var G = (typeof window !== 'undefined') ? window : globalThis;
+
+function isZeroHex(v){
+  var s = String(v === undefined || v === null ? '' : v).trim();
+  s = s.replace(/^["']|["']$/g, '').toLowerCase();
+  if (!s) return true;
+  if (s.indexOf('0x') === 0) s = s.slice(2);
+  s = s.replace(/^0+/, '');
+  return s === '';
+}
+function rowJson(r){
+  return (r && r.json && typeof r.json === 'object') ? r.json : null;
+}
+function field(r, name){
+  var j = rowJson(r);
+  if (j) {
+    if (Object.prototype.hasOwnProperty.call(j, name)) return j[name];
+    if (j.d && typeof j.d === 'object' &&
+        Object.prototype.hasOwnProperty.call(j.d, name)) return j.d[name];
+  }
+  var txt = String((r && (r.flat || r.body || r.raw)) || '');
+  var m = new RegExp('(?:^|[\\s?&])' + name + '=("?)([^&\\s"]*)').exec(txt);
+  if (m) return m[2];
+  m = new RegExp('"' + name + '"\\s*:\\s*(?:"([^"]*)"|([^,}\\]\\s]+))').exec(txt);
+  if (m) return (m[1] !== undefined) ? m[1] : m[2];
+  return undefined;
+}
+function boolVal(v){
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'number') return v === 1 ? true : (v === 0 ? false : null);
+  if (v === undefined || v === null) return null;
+  var s = String(v).trim().toLowerCase();
+  if (s === 'true' || s === '1' || s === 'yes') return true;
+  if (s === 'false' || s === '0' || s === 'no') return false;
+  return null;
+}
+function judgeDefuse(r){
+  var fields = {};
+  ['ds','rt','cleared','rbf','r28after','mapafter','census'].forEach(function(k){
+    var v = field(r, k);
+    if (v !== undefined) fields[k] = v;
+  });
+  var clearedS = (fields.cleared === undefined || fields.cleared === null) ? '' : String(fields.cleared);
+  var checks = {
+    ds: fields.ds !== undefined && fields.ds !== null &&
+        String(fields.ds) !== '' && String(fields.ds) !== 'null',
+    rt: String(fields.rt) === 'c',
+    cleared: /^[0-9]+$/.test(clearedS) && parseInt(clearedS, 10) >= 3,
+    rbf: fields.rbf === undefined || fields.rbf === null || String(fields.rbf) === '0',
+    r28after: String(fields.r28after) === '0x0' || String(fields.r28after) === '0',
+    mapafter: String(fields.mapafter) === '0x0' || String(fields.mapafter) === '0'
+  };
+  var allClear = checks.ds && checks.rt && checks.cleared && checks.rbf &&
+    checks.r28after && checks.mapafter;
+  return {fields: fields, checks: checks, allClear: allClear};
+}
+
+function classifyRows(rows, meta){
+  meta = meta || {};
+  rows = Array.isArray(rows) ? rows : [];
+  var base = {
+    state: 'NO-ROWS', mode: meta.mode || '', tag: meta.tag || '',
+    d: '', probeD: '', landed: false, good: false, bad: false,
+    gates: {install: null, selftest: null, phasec: null,
+            hasInstall: false, hasSelftest: false, hasPhasec: false},
+    failed: [], defuse: null, nofake: false, budget: false, done: false,
+    doneErr: '', lastEvent: '', lastTime: '', hasNc: false, rowCount: rows.length
+  };
+  if (!rows.length) return base;
+  var chron = rows.slice().reverse();
+  var probeD, probeDSeen = false, dVal, dSeen = false;
+  var install = null, selftest = null, phasec = null;
+  var hasInstall = false, hasSelftest = false, hasPhasec = false;
+  var nofake = false, budget = false, done = false, doneErr = '';
+  var defuse = null, hasNc = false;
+  for (var i = 0; i < chron.length; i++) {
+    var r = chron[i] || {};
+    var ev = String(r.event || '');
+    if (!ev) continue;
+    base.lastEvent = ev;
+    base.lastTime = r.time || '';
+    if (ev.indexOf('nc/') === 0) hasNc = true;
+    if (ev === 'probeD') {
+      var pv = field(r, 'D');
+      if (pv !== undefined) { probeD = pv; probeDSeen = true; }
+    }
+    if (ev === 'D') {
+      var dv = field(r, 'D');
+      if (dv !== undefined) { dVal = dv; dSeen = true; }
+    }
+    if (ev === 'pl/install') { hasInstall = true; install = boolVal(field(r, 'ret')); }
+    if (ev === 'pl/selftest') { hasSelftest = true; selftest = boolVal(field(r, 'ok')); }
+    if (ev === 'pl/phasec') { hasPhasec = true; phasec = boolVal(field(r, 'ok')); }
+    if (ev === 'nofake') nofake = true;
+    if (ev === 'done') {
+      done = true;
+      var er = field(r, 'err');
+      if (er !== undefined && er !== null) doneErr = String(er);
+      if (doneErr === 'no-fake') nofake = true;
+    }
+    if (ev === 'budget') budget = true;
+    if (ev === 'defuse') defuse = judgeDefuse(r);
+  }
+  base.hasNc = hasNc;
+  base.nofake = nofake;
+  base.budget = budget;
+  base.done = done;
+  base.doneErr = doneErr;
+  base.defuse = defuse;
+  base.gates = {install: install, selftest: selftest, phasec: phasec,
+                hasInstall: hasInstall, hasSelftest: hasSelftest,
+                hasPhasec: hasPhasec};
+  var mode = meta.mode || (probeDSeen ? 'probe' : (dSeen ? 'full' : ''));
+  base.mode = mode;
+
+  if (probeDSeen) {
+    base.probeD = String(probeD);
+    base.d = String(probeD);
+    if (isZeroHex(probeD)) { base.state = 'BAD-DRAW'; base.bad = true; }
+    else { base.state = 'GOOD-DRAW'; base.good = true; }
+    return base;
+  }
+  if (mode === 'probe') {
+    if (nofake) { base.state = 'NOFAKE'; return base; }
+    base.state = 'DIED';
+    return base;
+  }
+  if (dSeen) {
+    base.d = String(dVal);
+    if (isZeroHex(dVal)) { base.state = 'BAD-DRAW'; base.bad = true; return base; }
+    base.landed = true;
+    var failed = [];
+    if (!hasInstall) failed.push('pl/install (missing)');
+    else if (install !== true) failed.push('pl/install (ret:' + (install === false ? 'false' : 'missing') + ')');
+    if (!hasSelftest) failed.push('pl/selftest (missing)');
+    else if (selftest !== true) failed.push('pl/selftest (ok:' + (selftest === false ? 'false' : 'missing') + ')');
+    if (!hasPhasec) failed.push('pl/phasec (missing)');
+    else if (phasec !== true) failed.push('pl/phasec (ok:' + (phasec === false ? 'false' : 'missing') + ')');
+    base.failed = failed;
+    if (!failed.length) { base.state = 'LANDED'; base.good = true; }
+    else { base.state = 'LANDED-FAILED'; }
+    return base;
+  }
+  if (nofake) { base.state = 'NOFAKE'; return base; }
+  if (defuse) { base.state = 'DEFUSE'; return base; }
+  base.state = 'DIED';
+  return base;
+}
+
+function newTag(nowMs, ctr){
+  var t = (nowMs === undefined || nowMs === null) ? Date.now() : Number(nowMs);
+  var c = (ctr === undefined || ctr === null) ? 0 : Number(ctr);
+  if (!isFinite(t) || t < 0) t = Date.now();
+  if (!isFinite(c) || c < 0) c = 0;
+  return 'm' + Math.floor(t).toString(36) + '.' + Math.floor(c).toString(36);
+}
+function nextTagValue(lastTag, ctr, nowMs){
+  var c = Number(ctr);
+  if (!isFinite(c) || c < 0) c = 0;
+  c = Math.floor(c);
+  var t = (nowMs === undefined || nowMs === null) ? Date.now() : Number(nowMs);
+  if (!isFinite(t) || t < 0) t = Date.now();
+  var tag;
+  for (var i = 0; i < 100000; i++) {
+    c += 1;
+    tag = newTag(t, c);
+    if (!lastTag || tag !== lastTag) break;
+  }
+  return {tag: tag, ctr: c};
+}
+function paramsReady(P){
+  return !!(P && P.page && P.levers && /^\d+\.\d+/.test(String(P.os || '')));
+}
+function buildChainUrl(P, tag, mode){
+  var m = (mode === 'probe') ? 'probe' : 'full';
+  if (P && P.page && /^\d+\.\d+/.test(String(P.os || ''))) {
+    var lv = (m === 'probe') ? P.probe_levers : P.levers;
+    if (m === 'full' && lv && P.probe_levers) {
+      // The driven full roll is LEVERS + the harness base extra; derive that
+      // base extra from probe_levers (= base extra + probe=1&skippool=1) so
+      // the manual full URL matches the driven roll without a second copy.
+      var tail = '&' + G.GUIDE.PROBE_TAIL;
+      if (String(P.probe_levers).slice(-tail.length) === tail) {
+        lv = lv + '&' + String(P.probe_levers).slice(0, -tail.length);
+      }
+    }
+    if (lv) {
+      return String(P.page) + '?u=' + encodeURIComponent(tag) +
+        '&os=' + encodeURIComponent(P.os) + '&' + lv;
+    }
+  }
+  return '/r/' + encodeURIComponent(tag) + '?m=' + m;
+}
+
+G.GUIDE = {
+  classify: classifyRows,
+  judgeDefuse: judgeDefuse,
+  isZeroHex: isZeroHex,
+  newTag: newTag,
+  nextTagValue: nextTagValue,
+  buildChainUrl: buildChainUrl,
+  paramsReady: paramsReady,
+  PROBE_TAIL: 'probe=1&skippool=1'
+};
+
+if (typeof document === 'undefined' || typeof location === 'undefined' ||
+    typeof localStorage === 'undefined' || typeof fetch !== 'function') {
+  return;
+}
+
+var $ = function(id){ return document.getElementById(id); };
+var LAST_KEY = 'c43guide.last';
+var GOOD_KEY = 'c43guide.good';
+var CTR_KEY = 'c43guide.n';
+var AIM_KEY = 'c43aim';
+var P = null;
+var leversText = '';
+var lastClass = null;
+var navigating = false;
+var memCtr = 0;
+
+function sget(k){ try { return localStorage.getItem(k); } catch (e) { return null; } }
+function sset(k, v){ try { localStorage.setItem(k, v); } catch (e) {} }
+function sdel(k){ try { localStorage.removeItem(k); } catch (e) {} }
+function readJson(k){ var s = sget(k); if (!s) return null; try { return JSON.parse(s); } catch (e) { return null; } }
+function readLast(){
+  var last = readJson(LAST_KEY);
+  if (last && typeof last === 'object' &&
+      /^[A-Za-z0-9_.-]+$/.test(String(last.tag || ''))) {
+    return {tag: String(last.tag), mode: last.mode === 'full' ? 'full' : 'probe',
+            at: String(last.at || '')};
+  }
+  var qs = new URLSearchParams(location.search || '');
+  var qt = (qs.get('tag') || qs.get('u') || '').trim();
+  if (qt && /^[A-Za-z0-9_.-]+$/.test(qt)) {
+    return {tag: qt, mode: qs.get('m') === 'full' ? 'full' : 'probe', at: ''};
+  }
+  return null;
+}
+function writeLast(tag, mode){
+  sset(LAST_KEY, JSON.stringify({tag: tag, mode: mode, at: new Date().toISOString()}));
+}
+function nextTag(){
+  var last = readLast();
+  var ctr = parseInt(sget(CTR_KEY) || '0', 10);
+  if (!isFinite(ctr) || ctr < 0) ctr = 0;
+  if (memCtr > ctr) ctr = memCtr;
+  var out = nextTagValue(last ? last.tag : '', ctr, Date.now());
+  memCtr = out.ctr;
+  sset(CTR_KEY, String(out.ctr));
+  return out.tag;
+}
+function readGood(){
+  var g = readJson(GOOD_KEY);
+  return (g && typeof g === 'object' && g.tag) ? g : null;
+}
+function writeGood(d, tag){
+  sset(GOOD_KEY, JSON.stringify({tag: tag, d: String(d || ''), at: new Date().toISOString()}));
+}
+function clearGood(){ sdel(GOOD_KEY); }
+function isHttps(){ return location.protocol === 'https:'; }
+
+function updateButtons(){
+  var ok = isHttps() && paramsReady(P) && !navigating;
+  ['btnProbe', 'btnFull', 'btnFull2'].forEach(function(id){
+    var b = $(id); if (b) b.disabled = !ok;
+  });
+  var rb = $('btnRebooted'); if (rb) rb.disabled = !(isHttps() && paramsReady(P) && !navigating);
+  var rt = $('btnRetry'); if (rt) rt.disabled = !(isHttps() && paramsReady(P) && !navigating);
+}
+function showParams(){
+  var el = $('paramsnote'); if (!el) return;
+  if (!P) { el.textContent = 'reading /params?json=1 and /params/levers...'; return; }
+  if (paramsReady(P)) {
+    el.textContent = 'os=' + P.os + (P.model ? ' ' + P.model : '') +
+      (P.build ? ' ' + P.build : '') + ' / page ' + P.page +
+      ' / probe_levers ' + (P.probe_levers ? 'OK' : 'missing (/r fallback)') +
+      ' / /params/levers ' + (leversText ? (leversText === P.levers ? 'OK' : 'DIFF') : 'unread');
+  } else {
+    el.textContent = 'Manual guide needs os= and levers from /params' +
+      ((P && P.why) ? ' (' + P.why + ')' : '') +
+      ' -- is the server running and the device attached?';
+  }
+}
+function loadParams(){
+  var p1 = fetch('/params?json=1', {cache: 'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){ P = d || null; if (P && !P.why && !P.os) P.why = 'no os for this server\'s device'; })
+    .catch(function(){ P = {why: '/params unreachable'}; });
+  var p2 = fetch('/params/levers', {cache: 'no-store'})
+    .then(function(r){ return r.text(); })
+    .then(function(t){ leversText = String(t || '').trim(); })
+    .catch(function(){ leversText = ''; });
+  return Promise.all([p1, p2]).then(function(){ showParams(); updateButtons(); });
+}
+function startAttempt(mode){
+  if (!isHttps()) {
+    $('stateTitle').textContent = 'REFUSED: plain HTTP';
+    $('stateBody').textContent = 'HTTPS is mandatory for the draw test (plain HTTP is WebContent.EnhancedSecurity, the wrong renderer/draw). Open https://<mac-ip>:<port>/g.';
+    return;
+  }
+  if (!paramsReady(P)) {
+    $('stateTitle').textContent = 'CANNOT START';
+    $('stateBody').textContent = 'Manual guide needs os= and levers from /params. Check the server/device and reload /g.';
+    return;
+  }
+  var tag = nextTag();
+  writeLast(tag, mode === 'full' ? 'full' : 'probe');
+  var url = buildChainUrl(P, tag, mode);
+  navigating = true;
+  updateButtons();
+  location.assign(url);
+}
+
+var BOXES = ['goodBox', 'rebootBox', 'forceBox', 'landedBox', 'landedFailBox',
+             'noRowsBox', 'nofakeBox', 'defuseBox', 'secondBox'];
+function hideBoxes(){
+  BOXES.forEach(function(id){ var b = $(id); if (b) b.hidden = true; });
+}
+function fmtAge(iso){
+  if (!iso) return 'unknown';
+  var t = Date.parse(iso);
+  if (!isFinite(t)) return String(iso);
+  var s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  return s + 's ago';
+}
+function renderAim(){
+  var el = $('aim'); if (!el) return;
+  var raw = sget(AIM_KEY);
+  if (!raw) {
+    el.textContent = '(no localStorage c43aim yet -- the chain page writes it before the post-free window; absent after a crash/ISOND is normal)';
+    return;
+  }
+  try {
+    var obj = JSON.parse(raw);
+    if (obj && Array.isArray(obj.log)) {
+      var lines = obj.log.slice(-20);
+      el.textContent = (obj.u ? 'tag ' + obj.u + '\n' : '') + lines.join('\n');
+    } else if (obj && typeof obj === 'object') {
+      el.textContent = JSON.stringify(obj).slice(-2000);
+    } else {
+      el.textContent = String(raw).slice(-2000);
+    }
+  } catch (e) {
+    el.textContent = String(raw).slice(-2000);
+  }
+}
+function render(last, cls, rows){
+  var originEl = $('origin');
+  if (originEl) originEl.textContent = 'origin: ' + location.origin +
+    (isHttpsSafe() ? ' (https)' : ' (PLAIN HTTP -- refused)');
+  var nw = $('netwarn'); if (nw) nw.hidden = isHttps();
+  var tagEl = $('tag'); if (tagEl) tagEl.textContent = last ? last.tag : 'none';
+  var modeEl = $('mode');
+  if (modeEl) modeEl.textContent = 'mode: ' + (last ? last.mode : '-') +
+    (last && last.at ? ' / started ' + last.at : '');
+  var metaEl = $('meta');
+  if (metaEl) {
+    if (rows && rows.length) {
+      metaEl.textContent = 'last beacon: ' + (rows[0].event || '-') +
+        ' / ' + fmtAge(rows[0].time) + ' / ' + rows.length + ' row(s) in /live/log?n=200';
+    } else {
+      metaEl.textContent = 'last beacon: none';
+    }
+  }
+  var lockEl = $('locknote');
+  var g = readGood();
+  if (lockEl) {
+    lockEl.textContent = g ? ('GOOD-DRAW LOCK: tag ' + g.tag + ' D=' + g.d +
+      ' at ' + g.at + ' -- do not reboot for any reason') : '';
+  }
+  hideBoxes();
+  if (!last) {
+    $('stateTitle').textContent = 'READY';
+    $('stateBody').textContent = 'No attempt yet. Tap Test draw to probe the current boot. The page goes blank after ~60 s by design; press Safari Back (always safe) to return here and read the result.';
+    updateButtons();
+    return;
+  }
+  var st = cls ? cls.state : 'NO-ROWS';
+  var d = (cls && cls.d) ? cls.d : '0x0';
+  if (st === 'BAD-DRAW') {
+    $('stateTitle').textContent = 'BAD DRAW -- reboot the PHONE';
+    $('stateBody').textContent = 'The reclaim cannot land on this boot. Reboot the PHONE (never the Mac) with the ritual below, then tap I rebooted -- test again.';
+    $('badD').textContent = d;
+    $('rebootUrl').textContent = location.origin + '/g  (this guide; bookmark it)';
+    if (g) {
+      $('secondBox').hidden = false;
+      $('secondText').textContent = 'A GOOD draw was locked earlier (tag ' + g.tag +
+        ', D=' + g.d + '). Rebooting spends that good boot. Second confirmation required.';
+    } else {
+      $('rebootBox').hidden = false;
+    }
+  } else if (st === 'GOOD-DRAW') {
+    var hadGood = readGood();
+    if (!hadGood || hadGood.tag !== last.tag || hadGood.d !== d) writeGood(d, last.tag);
+    $('stateTitle').textContent = 'GOOD DRAW -- keep this boot';
+    $('stateBody').textContent = 'The draw is good; the chain may still fail and then it is a retry, not a reboot. Do not reboot for any reason. Tap Run the full chain.';
+    $('goodD').textContent = d;
+    $('goodBox').hidden = false;
+  } else if (st === 'LANDED') {
+    $('stateTitle').textContent = 'LANDED -- leave the tab alone';
+    $('stateBody').textContent = 'Go back to that tab and read the panel; do not reload it. Leave that tab ALONE -- it holds the live primitives. Never attach Web Inspector while the run is active.';
+    $('landedBox').hidden = false;
+  } else if (st === 'LANDED-FAILED') {
+    $('stateTitle').textContent = 'LANDED BUT GATES FAILED -- force-quit and retry, NO REBOOT';
+    $('stateBody').textContent = 'It landed but the install failed -- force-quit and retry; no reboot.';
+    $('gateDetail').textContent = (cls.failed && cls.failed.length) ?
+      ('Failed/missing: ' + cls.failed.join(', ')) : '';
+    $('landedFailBox').hidden = false;
+    $('forceBox').hidden = false;
+  } else if (st === 'NOFAKE') {
+    $('stateTitle').textContent = 'PAGE FAILED (no-fake/fonts/API) -- force-quit and retry, NO REBOOT';
+    $('stateBody').textContent = 'This is not a draw verdict. Force-quit Safari and retry with a fresh tag; same boot, no reboot.';
+    $('nofakeBox').hidden = false;
+    $('forceBox').hidden = false;
+    $('forceUrl').textContent = location.origin + '/g';
+  } else if (st === 'DEFUSE') {
+    $('stateTitle').textContent = 'REPAIR / DEFUSE';
+    $('stateBody').textContent = 'Repair/defuse beacon present; read the panel on the chain page; do not reload the landed tab and do not reboot.';
+    var df = cls.defuse;
+    $('defuseDetail').textContent = (df && df.allClear) ?
+      'ALL-CLEAR: repair held (ds non-null, rt:c, cleared>=3, rbf:0, r28after/mapafter 0x0).' :
+      'NOT ALL-CLEAR: check the fields and the panel on the chain page.';
+    $('defuseBox').hidden = false;
+  } else if (st === 'DIED') {
+    $('stateTitle').textContent = 'DIED OR WEDGED -- force-quit and retry, NO REBOOT';
+    $('stateBody').textContent = 'The page died (no result, no new beacons). Force-quit Safari -- do NOT reboot. Last event: ' +
+      (cls && cls.lastEvent ? cls.lastEvent : '-') +
+      (cls && cls.lastTime ? ' (' + fmtAge(cls.lastTime) + ')' : '') +
+      '. If it is still running and new beacons are arriving, wait; if no new beacons, force-quit.';
+    $('forceBox').hidden = false;
+    $('forceUrl').textContent = location.origin + '/g';
+  } else {
+    $('stateTitle').textContent = 'NO BEACONS -- check URL, Wi-Fi, cert trust';
+    $('stateBody').textContent = 'No beacons: wrong URL/host, Wi-Fi, or the page never loaded. Check the URL first.';
+    $('noRowsBox').hidden = false;
+  }
+  var rt = $('btnRetry');
+  if (rt) rt.textContent = (last.mode === 'full') ?
+    'Force-quit done -- retry FULL CHAIN with a fresh tag (same boot, NO REBOOT)' :
+    'Force-quit done -- retry TEST DRAW with a fresh tag (same boot, NO REBOOT)';
+  updateButtons();
+}
+function isHttpsSafe(){ return isHttps(); }
+function refreshLog(){
+  var last = readLast();
+  if (!last) { lastClass = null; render(null, null, []); renderAim(); return Promise.resolve(); }
+  var url = '/live/log?tag=' + encodeURIComponent(last.tag) + '&n=200';
+  return fetch(url, {cache: 'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      var rows = (d && Array.isArray(d.rows)) ? d.rows : [];
+      lastClass = classifyRows(rows, {mode: last.mode, tag: last.tag});
+      render(last, lastClass, rows);
+      renderAim();
+    })
+    .catch(function(){
+      lastClass = {state: 'NO-ROWS', mode: last.mode, tag: last.tag,
+                   d: '', failed: [], defuse: null, lastEvent: '', lastTime: ''};
+      render(last, lastClass, []);
+      renderAim();
+    });
+}
+
+function bind(){
+  var bp = $('btnProbe'); if (bp) bp.addEventListener('click', function(){ startAttempt('probe'); });
+  var bf = $('btnFull'); if (bf) bf.addEventListener('click', function(){ startAttempt('full'); });
+  var bf2 = $('btnFull2'); if (bf2) bf2.addEventListener('click', function(){ startAttempt('full'); });
+  var br = $('btnRebooted'); if (br) br.addEventListener('click', function(){
+    clearGood();
+    startAttempt('probe');
+  });
+  var rt = $('btnRetry'); if (rt) rt.addEventListener('click', function(){
+    var last = readLast();
+    startAttempt(last && last.mode === 'full' ? 'full' : 'probe');
+  });
+  var bw = $('btnWantReboot'); if (bw) bw.addEventListener('click', function(){
+    $('secondBox').hidden = false;
+    $('secondText').textContent = 'A GOOD draw is locked. Rebooting spends the good boot (the asset). Do not reboot unless you really mean to lose it.';
+  });
+  var bc = $('btnConfirmReboot'); if (bc) bc.addEventListener('click', function(){
+    clearGood();
+    $('secondBox').hidden = true;
+    $('goodBox').hidden = true;
+    $('rebootBox').hidden = false;
+    $('badD').textContent = (lastClass && lastClass.d) ? lastClass.d : '0x0';
+    $('rebootUrl').textContent = location.origin + '/g';
+    $('stateTitle').textContent = 'REBOOT RITUAL (second confirmation given)';
+    $('stateBody').textContent = 'The good draw is being spent. Reboot the PHONE (never the Mac) with the ritual below.';
+  });
+  var bx = $('btnCancelConfirm'); if (bx) bx.addEventListener('click', function(){
+    $('secondBox').hidden = true;
+    if (lastClass && lastClass.state === 'GOOD-DRAW') $('goodBox').hidden = false;
+  });
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden) { loadParams().then(refreshLog); }
+  });
+  window.addEventListener('pageshow', function(){ loadParams().then(refreshLog); });
+  window.addEventListener('load', function(){ loadParams().then(refreshLog); });
+  var originEl = $('origin');
+  if (originEl) originEl.textContent = 'origin: ' + location.origin +
+    (isHttps() ? ' (https)' : ' (PLAIN HTTP -- refused)');
+  var nw = $('netwarn'); if (nw) nw.hidden = isHttps();
+  updateButtons();
+  loadParams().then(refreshLog);
+  setInterval(function(){
+    if (!document.hidden) refreshLog();
+  }, 2000);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bind);
+} else {
+  bind();
+}
+})();
+</script>
+</body>
+</html>

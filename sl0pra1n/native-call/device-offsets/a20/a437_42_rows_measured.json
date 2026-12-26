@@ -1,0 +1,90 @@
+{
+ "_dirfd": {
+  "a446_slot": "0x271425f68",
+  "a446_target": "0x187f2d718",
+  "a437_slot": "0x271421f78",
+  "a437_target": "0x187f2c718",
+  "a437_qword": "8010000007f2c718",
+  "rule_check": "OK"
+ },
+ "_fdopendir": {
+  "a446_slot": "0x271425fa8",
+  "a446_target": "0x187f0dc2c",
+  "a437_slot": "0x271421fb8",
+  "a437_target": "0x187f0cc2c",
+  "a437_qword": "8010000007f0cc2c",
+  "rule_check": "OK"
+ },
+ "_fstatat": {
+  "a446_slot": "0x271426010",
+  "a446_target": "0x237efe56c",
+  "a437_slot": "0x271422020",
+  "a437_target": "0x237efd56c",
+  "a437_qword": "80100000b7efd56c",
+  "rule_check": "OK"
+ },
+ "_fstatfs": {
+  "a446_slot": "0x271426018",
+  "a446_target": "0x237efec28",
+  "a437_slot": "0x271422028",
+  "a437_target": "0x237efdc28",
+  "a437_qword": "80100000b7efdc28",
+  "rule_check": "OK"
+ },
+ "_fsync": {
+  "a446_slot": "0x271426028",
+  "a446_target": "0x237f00264",
+  "a437_slot": "0x271422038",
+  "a437_target": "0x237eff264",
+  "a437_qword": "80100000b7eff264",
+  "rule_check": "OK"
+ },
+ "_mkdirat": {
+  "a446_slot": "0x271426090",
+  "a446_target": "0x237efe6cc",
+  "a437_slot": "0x2714220a0",
+  "a437_target": "0x237efd6cc",
+  "a437_qword": "80100000b7efd6cc",
+  "rule_check": "OK"
+ },
+ "_mkstemp_dprotected_np": {
+  "a446_slot": "0x2714260b0",
+  "a446_target": "0x187f1e574",
+  "a437_slot": "0x2714220c0",
+  "a437_target": "0x187f1d574",
+  "a437_qword": "8010000007f1d574",
+  "rule_check": "OK"
+ },
+ "_open_dprotected_np": {
+  "a446_slot": "0x2714260c0",
+  "a446_target": "0x237efd2dc",
+  "a437_slot": "0x2714220d0",
+  "a437_target": "0x237efc2dc",
+  "a437_qword": "80100000b7efc2dc",
+  "rule_check": "OK"
+ },
+ "_openat_dprotected_np": {
+  "a446_slot": "0x2714260d0",
+  "a446_target": "0x237f16fbc",
+  "a437_slot": "0x2714220e0",
+  "a437_target": "0x237f15fbc",
+  "a437_qword": "80100000b7f15fbc",
+  "rule_check": "OK"
+ },
+ "_renamex_np": {
+  "a446_slot": "0x271426138",
+  "a446_target": "0x237f12be0",
+  "a437_slot": "0x271422148",
+  "a437_target": "0x237f11be0",
+  "a437_qword": "80100000b7f11be0",
+  "rule_check": "OK"
+ },
+ "_statfs": {
+  "a446_slot": "0x271426160",
+  "a446_target": "0x237efdb78",
+  "a437_slot": "0x271422170",
+  "a437_target": "0x237efcb78",
+  "a437_qword": "80100000b7efcb78",
+  "rule_check": "OK"
+ }
+}

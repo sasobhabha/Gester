@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browser demo — same-origin cookies</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #0f1428; color: #e8eef5; }
+  body { font: 15px/1.5 -apple-system, Helvetica, Arial, sans-serif; padding: 18px; }
+  h1 { font-size: 18px; margin: 0 0 10px; }
+  .box { border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 14px; background: rgba(255,255,255,.06); }
+  p { margin: 8px 0; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; word-break: break-all; color: #8fe3ff; }
+  ul { margin: 8px 0 0 18px; padding: 0; }
+  li { margin: 4px 0; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>Browser demo — same-origin cookies</h1>
+    <p>This static page is served from the same origin as the held page. It contains no scripts and loads no external resources.</p>
+    <p>The Browser app sets <code>hb_demo=alpha</code> on the held origin before loading this page, then reads it with <code>iframe.contentDocument.cookie</code> (same-origin, read-only).</p>
+    <ul>
+      <li>Marker text: same-origin cookie demo.</li>
+      <li>Expected cookie: <code>hb_demo=alpha</code></li>
+      <li>HttpOnly cookies are not visible to <code>document.cookie</code>.</li>
+    </ul>
+  </div>
+</body>
+</html>
