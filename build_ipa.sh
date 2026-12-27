@@ -95,6 +95,7 @@ echo "[*] Linking $ARCH iOS executable..."
 
 echo "[*] Copying Terminus resources..."
 cp "$RESOURCES"/* "$OUT_DIR/Payload/$APP_NAME.app/"
+cp "$DIR/worse_query/TerminusResources/revealer_squircle.png" "$OUT_DIR/Payload/$APP_NAME.app/"
 
 echo "[*] Copying Gester logo and app icons..."
 ICON_SRC="$WORK_DIR/Assets.xcassets/AppIcon.appiconset/AppIcon.png"

@@ -25,6 +25,14 @@ final class SpringBoardManager: ObservableObject {
 
     @Published var tweaks: [SpringBoardTweak] = [
         SpringBoardTweak(
+            id: "five-icon-dock",
+            title: "Five Icon Dock",
+            subtitle: "Set the Dock to five icons per row.",
+            symbol: "square.grid.3x3.fill",
+            isRisky: false,
+            notes: "Uses Terminus Duo RemoteCall. Reboot the iPhone before another SpringBoard RemoteCall."
+        ),
+        SpringBoardTweak(
             id: "revealer-overlay",
             title: "Revealer Overlay",
             subtitle: "Install an animated SpringBoard overlay that stays active after Gester closes.",
@@ -56,6 +64,10 @@ final class SpringBoardManager: ObservableObject {
         SpringBoardTargetSupported()
     }
 
+    var rebootRequired: Bool {
+        SpringBoardDuoRebootRequired()
+    }
+
     private init() {
         for index in tweaks.indices {
             let id = tweaks[index].id
@@ -65,6 +77,11 @@ final class SpringBoardManager: ObservableObject {
         let args = ProcessInfo.processInfo.arguments
         if args.contains("-sbSelfTest") {
             DispatchQueue.main.async { self.runSelfTest() }
+        } else if args.contains("-sbFiveIcon") {
+            if let index = tweaks.firstIndex(where: { $0.id == "five-icon-dock" }) {
+                tweaks[index].isEnabled = true
+            }
+            DispatchQueue.main.async { self.applyEnabledTweaks() }
         } else if args.contains("-sbOverlay") {
             if let index = tweaks.firstIndex(where: { $0.id == "revealer-overlay" }) {
                 tweaks[index].isEnabled = true
@@ -79,6 +96,12 @@ final class SpringBoardManager: ObservableObject {
         guard let index = tweaks.firstIndex(where: { $0.id == tweak.id }) else { return }
         tweaks[index] = tweak
         defaults.set(tweak.isEnabled, forKey: "sb.tweak.enabled.\(tweak.id)")
+        if tweak.isEnabled {
+            for other in tweaks.indices where other != index && tweaks[other].isEnabled {
+                tweaks[other].isEnabled = false
+                defaults.set(false, forKey: "sb.tweak.enabled.\(tweaks[other].id)")
+            }
+        }
     }
 
     private func appendLog(_ line: String) {
@@ -118,6 +141,10 @@ final class SpringBoardManager: ObservableObject {
             statusMessage = "Terminus has no profile for \(targetDescription)."
             return
         }
+        guard !SpringBoardDuoRebootRequired() else {
+            statusMessage = "Reboot the iPhone before another SpringBoard RemoteCall."
+            return
+        }
         isRunning = true
         phase = .kaslr
         statusMessage = label
@@ -144,7 +171,12 @@ final class SpringBoardManager: ObservableObject {
             DispatchQueue.main.async {
                 self.isRunning = false
                 if status == 0 {
-                    self.statusMessage = "SpringBoard tweak applied."
+                    self.statusMessage = SpringBoardDuoRebootRequired()
+                        ? "Applied. Reboot the iPhone before another SpringBoard RemoteCall."
+                        : "SpringBoard tweak applied."
+                } else if SpringBoardDuoRebootRequired() {
+                    self.phase = .failed
+                    self.statusMessage = "A Duo RemoteCall kept SpringBoard's exception handler. Reboot the iPhone before retrying."
                 } else if self.phase != .failed {
                     self.phase = .failed
                     self.statusMessage = "SpringBoard tweak failed."
@@ -154,13 +186,26 @@ final class SpringBoardManager: ObservableObject {
     }
 
     func applyEnabledTweaks() {
+        guard !SpringBoardDuoRebootRequired() else {
+            statusMessage = "Reboot the iPhone before another SpringBoard RemoteCall."
+            return
+        }
         let enabled = tweaks.filter(\.isEnabled)
         guard !enabled.isEmpty else {
             statusMessage = "No SpringBoard tweaks are enabled."
             return
         }
+        let fiveIconEnabled = enabled.contains(where: { $0.id == "five-icon-dock" })
         let overlayEnabled = enabled.contains(where: { $0.id == "revealer-overlay" })
-        if overlayEnabled {
+        if fiveIconEnabled && overlayEnabled {
+            statusMessage = "Enable one SpringBoard RemoteCall tweak at a time."
+            return
+        }
+        if fiveIconEnabled {
+            run({
+                SpringBoardRunFiveIcon($0, $1)
+            }, label: "Applying five-icon dock...")
+        } else if overlayEnabled {
             run({
                 SpringBoardRunOverlay($0, $1)
             }, label: "Applying SpringBoard tweaks...")
@@ -177,6 +222,10 @@ final class SpringBoardManager: ObservableObject {
         guard !isRunning else { return }
         guard isTargetSupported else {
             statusMessage = "Terminus has no profile for \(targetDescription)."
+            return
+        }
+        guard !SpringBoardDuoRebootRequired() else {
+            statusMessage = "Reboot the iPhone before another SpringBoard RemoteCall."
             return
         }
         isRunning = true
@@ -210,11 +259,18 @@ final class SpringBoardManager: ObservableObject {
         demoLogTimer?.invalidate()
         demoLogTimer = nil
         pollDemoLog()
+        SpringBoardRecordRemoteCallResult()
         isRunning = false
         if !success && phase != .failed {
             phase = .failed
         }
-        statusMessage = success ? "Terminus demo finished." : "Terminus demo failed."
+        if SpringBoardDuoRebootRequired() {
+            statusMessage = success
+                ? "Terminus demo finished. Reboot the iPhone before another RemoteCall."
+                : "Terminus demo failed. Reboot the iPhone before retrying."
+        } else {
+            statusMessage = success ? "Terminus demo finished." : "Terminus demo failed."
+        }
         UIApplication.shared.isIdleTimerDisabled = false
     }
 

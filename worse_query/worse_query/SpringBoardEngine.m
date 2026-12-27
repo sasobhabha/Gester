@@ -18,6 +18,7 @@
 #import "remotecall/preflight.h"
 
 #import <sys/sysctl.h>
+#import <sys/time.h>
 #import <unistd.h>
 
 extern int frankiesl0p_rc_sbtest(void);
@@ -55,6 +56,38 @@ BOOL SpringBoardTargetSupported(void)
     return YES;
 }
 
+static NSString *const SBDuoRebootBootKey = @"SBDuoRebootRequiredBootTime";
+
+static uint64_t SBCurrentBootTime(void)
+{
+    struct timeval boot = {0};
+    size_t size = sizeof(boot);
+    if (sysctlbyname("kern.boottime", &boot, &size, NULL, 0) != 0) return 0;
+    return (uint64_t)boot.tv_sec;
+}
+
+BOOL SpringBoardDuoRebootRequired(void)
+{
+    if (TerminusDuoCleanupRequiresReboot()) return YES;
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    NSNumber *saved = [defaults objectForKey:SBDuoRebootBootKey];
+    if (!saved) return NO;
+    uint64_t current = SBCurrentBootTime();
+    if (!current) return YES;
+    if (saved.unsignedLongLongValue == current) return YES;
+    [defaults removeObjectForKey:SBDuoRebootBootKey];
+    return NO;
+}
+
+void SpringBoardRecordRemoteCallResult(void)
+{
+    if (!TerminusDuoCleanupRequiresReboot()) return;
+    uint64_t current = SBCurrentBootTime();
+    if (!current) return;
+    [NSUserDefaults.standardUserDefaults setObject:@(current)
+                                            forKey:SBDuoRebootBootKey];
+}
+
 static void SBLog(krw_log_block_t logger, NSString *line)
 {
     NSLog(@"[SpringBoard] %@", line);
@@ -79,7 +112,7 @@ static void SBReportRemoteStage(void (^phase)(SpringBoardPhase),
     }
 }
 
-static BOOL SBRunDuo(BOOL overlay,
+static BOOL SBRunDuo(BOOL overlay, BOOL fiveIcon,
                      void (^phase)(SpringBoardPhase),
                      krw_log_block_t logger)
 {
@@ -94,7 +127,11 @@ static BOOL SBRunDuo(BOOL overlay,
     BOOL attached = connected && krw_duo_attach_worker_io(&io, &error);
     BOOL passed = NO;
     if (attached) {
-        if (overlay) {
+        if (fiveIcon) {
+            passed = krw_duo_five_icon_demo(^(NSString *line) {
+                SBLog(logger, line);
+            }, &error);
+        } else if (overlay) {
             passed = krw_duo_remote_call(^(NSInteger stage) {
                 SBReportRemoteStage(phase, stage);
             }, ^(NSString *line) {
@@ -171,7 +208,7 @@ static BOOL SBRunLegacy(BOOL overlay,
     return passed;
 }
 
-static int SBExecute(BOOL overlay,
+static int SBExecute(BOOL overlay, BOOL fiveIcon,
                      void (^phase)(SpringBoardPhase),
                      krw_log_block_t logger)
 {
@@ -184,13 +221,25 @@ static int SBExecute(BOOL overlay,
         SBReport(phase, SpringBoardPhaseFailed);
         return -1;
     }
-    if (target == RCDemoTargetDuo24A94425 ||
-        target == RCDemoTargetX1Phone24A446) {
+    BOOL duoRoute = target == RCDemoTargetDuo24A94425 ||
+        target == RCDemoTargetX1Phone24A446;
+    if (duoRoute) {
         if (!krw_duo_remotecall_milestone_is_supported()) {
             SBLog(logger, @"exact Duo RemoteCall target profile missing");
             SBReport(phase, SpringBoardPhaseFailed);
             return -1;
         }
+        if (SpringBoardDuoRebootRequired()) {
+            SBLog(logger, @"A previous Duo RemoteCall kept SpringBoard's "
+                          @"exception handler. Reboot the iPhone before another attempt.");
+            SBReport(phase, SpringBoardPhaseFailed);
+            return -1;
+        }
+    }
+    if (fiveIcon && !duoRoute) {
+        SBLog(logger, @"Five-icon dock needs the Duo RemoteCall path on this target");
+        SBReport(phase, SpringBoardPhaseFailed);
+        return -1;
     }
 
     if (target == RCDemoTargetLegacy24B156) {
@@ -226,16 +275,15 @@ static int SBExecute(BOOL overlay,
         @"krw ready slide=%#llx base=%#llx",
         info.kernelSlide, info.kernelBase]);
 
-    BOOL duoRoute = target == RCDemoTargetDuo24A94425 ||
-        target == RCDemoTargetX1Phone24A446;
     BOOL stopAfterInit = [NSProcessInfo.processInfo.arguments
         containsObject:@"-sbStopAfterInit"];
     if (stopAfterInit) {
         SBLog(logger, @"stopping after KRW init as requested");
     }
     BOOL passed = stopAfterInit ? YES :
-        (duoRoute ? SBRunDuo(overlay, phase, logger) :
+        (duoRoute ? SBRunDuo(overlay, fiveIcon, phase, logger) :
                     SBRunLegacy(overlay, info, phase, logger));
+    if (duoRoute) SpringBoardRecordRemoteCallResult();
 
     int deinitStatus = krw_deinit();
     if (deinitStatus != KRWStatusOK) {
@@ -250,11 +298,17 @@ static int SBExecute(BOOL overlay,
 int SpringBoardRunOverlay(void (^phase)(SpringBoardPhase),
                           krw_log_block_t logger)
 {
-    return SBExecute(YES, phase, logger);
+    return SBExecute(YES, NO, phase, logger);
 }
 
 int SpringBoardRunSelfTest(void (^phase)(SpringBoardPhase),
                            krw_log_block_t logger)
 {
-    return SBExecute(NO, phase, logger);
+    return SBExecute(NO, NO, phase, logger);
+}
+
+int SpringBoardRunFiveIcon(void (^phase)(SpringBoardPhase),
+                           krw_log_block_t logger)
+{
+    return SBExecute(NO, YES, phase, logger);
 }

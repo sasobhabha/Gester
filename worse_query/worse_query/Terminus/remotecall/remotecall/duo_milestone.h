@@ -158,4 +158,15 @@ FOUNDATION_EXPORT BOOL krw_duo_remote_call(
     krw_log_block_t _Nullable logger,
     NSError **error);
 
+/// RemoteCall demo: resolves SBIconController inside SpringBoard and sets
+/// the home-screen grid and dock layout to five columns.
+FOUNDATION_EXPORT BOOL krw_duo_five_icon_demo(
+    krw_log_block_t _Nullable logger,
+    NSError **error);
+
+/// YES after a Duo session retained SpringBoard's target exception handler
+/// (threads_ro rotated). A SpringBoard/device reboot is required before the
+/// next session; the target thread cannot be safely re-armed in this boot.
+FOUNDATION_EXPORT BOOL TerminusDuoCleanupRequiresReboot(void);
+
 NS_ASSUME_NONNULL_END

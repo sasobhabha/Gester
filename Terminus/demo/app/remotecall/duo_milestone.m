@@ -211,6 +211,11 @@ static ucontext_t gRCDuoSetcontextProbeContext;
 static _Atomic int gRCDuoHelperResult;
 static RCDuoWorkerIO *gRCDuoWorkerIO;
 static BOOL gRCDuoWorkerIOQuarantined;
+static BOOL gRCDuoCleanupRequiresReboot;
+
+BOOL TerminusDuoCleanupRequiresReboot(void) {
+    return gRCDuoCleanupRequiresReboot;
+}
 enum { RCDuoRetainedExceptionPortCapacity = 2 };
 static mach_port_t
     gRCDuoRetainedExceptionPorts[RCDuoRetainedExceptionPortCapacity];
@@ -9277,7 +9282,524 @@ static BOOL RCDuoRunOverlay(
     return YES;
 }
 
-static BOOL RCRunDuoRemoteCall(BOOL runOverlay,
+/* --- Five-icon home-screen/dock remote-call demo -------------------------
+ * The Duo session can dispatch arbitrary target shared-cache functions and
+ * Objective-C messages through the parked SpringBoard thread. Unlike the
+ * ForceQuit overlay's UIKit classes, SBIconController is SpringBoard-only,
+ * so resolve both classes and selectors in the target with target strings.
+ */
+static BOOL RCDuoRemoteMessageTargetSelector(
+    RCDuoPACSigner *signer, uint64_t targetThread,
+    uint64_t targetOriginalOptions, mach_port_t exceptionPort,
+    RCDuoExceptionMessage *pending, BOOL *pendingActive,
+    uint64_t objcMsgSend, uint64_t receiver, uint64_t selector,
+    NSUInteger argumentCount,
+    uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4,
+    uint64_t *result, krw_log_block_t logger, NSError **error,
+    NSString *label) {
+    uint64_t arguments[6] = {receiver, selector, a1, a2, a3, a4};
+    return RCDuoRemoteDispatch(signer, targetThread, targetOriginalOptions,
+                               exceptionPort, pending, pendingActive,
+                               objcMsgSend, arguments, 2 + argumentCount,
+                               NULL, 0, result, logger, error, label);
+}
+
+static BOOL RCDuoWriteTargetTable(
+    RCDuoPACSigner *signer, uint64_t targetThread,
+    uint64_t targetOriginalOptions, mach_port_t exceptionPort,
+    RCDuoExceptionMessage *pending, BOOL *pendingActive,
+    uint64_t targetBuffer, const void *table, size_t length,
+    uint64_t setjmpFn, krw_log_block_t logger, NSError **error) {
+    if (!targetBuffer || !table || !length || !setjmpFn) return NO;
+    NSUInteger spills = (length + RCDuoOverlaySpillBytes - 1) /
+        RCDuoOverlaySpillBytes;
+    for (NSUInteger spill = 0; spill < spills; ++spill) {
+        uint64_t data[10] = {0};
+        size_t amount = length - spill * RCDuoOverlaySpillBytes;
+        if (amount > RCDuoOverlaySpillBytes) amount = RCDuoOverlaySpillBytes;
+        memcpy(data, (const char *)table + spill * RCDuoOverlaySpillBytes,
+               amount);
+        uint64_t arguments[1] = {
+            targetBuffer + spill * RCDuoOverlaySpillBytes,
+        };
+        if (!RCDuoRemoteDispatch(signer, targetThread,
+                targetOriginalOptions, exceptionPort, pending, pendingActive,
+                setjmpFn, arguments, 1, data, 10, NULL, logger, error,
+                [NSString stringWithFormat:@"five-icon-table-%lu",
+                    (unsigned long)spill])) return NO;
+    }
+    return YES;
+}
+
+typedef struct {
+    uint64_t respondsToSelector;
+    uint64_t model;
+    uint64_t iconListModel;
+    uint64_t displayedModel;
+    uint64_t gridSize;
+    uint64_t setGridSize;
+    uint64_t changeGridSizeOptions;
+    uint64_t layout;
+    uint64_t layoutConfiguration;
+    uint64_t setPortraitColumns;
+    uint64_t setNeedsLayout;
+    uint64_t setAutoFit;
+    uint64_t sharedInstance;
+    uint64_t iconManager;
+    uint64_t dockListView;
+    uint64_t rootFolderController;
+} RCDuoFiveIconSels;
+
+static BOOL RCDuoRemoteResponds(
+    RCDuoPACSigner *signer, uint64_t targetThread,
+    uint64_t targetOriginalOptions, mach_port_t exceptionPort,
+    RCDuoExceptionMessage *pending, BOOL *pendingActive,
+    uint64_t objcMsgSend, uint64_t obj, uint64_t respondsSel,
+    uint64_t selector, BOOL *responds,
+    krw_log_block_t logger, NSError **error, NSString *label) {
+    if (responds) *responds = NO;
+    if (!respondsSel || !obj) return YES;
+    uint64_t value = 0;
+    if (!RCDuoRemoteMessageTargetSelector(signer, targetThread,
+            targetOriginalOptions, exceptionPort, pending, pendingActive,
+            objcMsgSend, obj, respondsSel, 1, selector, 0,0,0, &value,
+            logger, error, label)) return NO;
+    if (responds) *responds = value != 0;
+    return YES;
+}
+
+static BOOL RCDuoRemoteOptionalMessageTargetSelector(
+    RCDuoPACSigner *signer, uint64_t targetThread,
+    uint64_t targetOriginalOptions, mach_port_t exceptionPort,
+    RCDuoExceptionMessage *pending, BOOL *pendingActive,
+    uint64_t objcMsgSend, uint64_t obj, const RCDuoFiveIconSels *s,
+    uint64_t selector, uint64_t *result,
+    krw_log_block_t logger, NSError **error, NSString *label) {
+    if (result) *result = 0;
+    if (!obj || !selector) return YES;
+    BOOL responds = NO;
+    if (!RCDuoRemoteResponds(signer, targetThread, targetOriginalOptions,
+            exceptionPort, pending, pendingActive, objcMsgSend, obj,
+            s->respondsToSelector, selector, &responds, logger, error,
+            [label stringByAppendingString:@":responds"])) return NO;
+    if (!responds) return YES;
+    return RCDuoRemoteMessageTargetSelector(signer, targetThread,
+            targetOriginalOptions, exceptionPort, pending, pendingActive,
+            objcMsgSend, obj, selector, 0, 0,0,0,0, result, logger, error,
+            label);
+}
+
+static BOOL RCDuoPatchIconListView(
+    RCDuoPACSigner *signer, uint64_t targetThread,
+    uint64_t targetOriginalOptions, mach_port_t exceptionPort,
+    RCDuoExceptionMessage *pending, BOOL *pendingActive,
+    uint64_t objcMsgSend, uint64_t listView,
+    const RCDuoFiveIconSels *s, uint64_t columns,
+    krw_log_block_t logger, NSError **error, NSString *tag) {
+    if (!listView) {
+        if (error && !*error) *error = RCError(178,
+            @"five-icon dock list view is nil");
+        return NO;
+    }
+    BOOL autoFit = NO;
+    if (!RCDuoRemoteResponds(signer, targetThread, targetOriginalOptions,
+            exceptionPort, pending, pendingActive, objcMsgSend, listView,
+            s->respondsToSelector, s->setAutoFit, &autoFit, logger, error,
+            [tag stringByAppendingString:@":respondsAutoFit"])) return NO;
+    if (autoFit) {
+        if (!RCDuoRemoteMessageTargetSelector(signer, targetThread,
+                targetOriginalOptions, exceptionPort, pending, pendingActive,
+                objcMsgSend, listView, s->setAutoFit, 1, 0,0,0,0, NULL,
+                logger, error,
+                [tag stringByAppendingString:@":setAutoFit"])) return NO;
+        RCLog(logger, @"RC DUO FIVE_ICON %@ autoFit=NO", tag);
+    }
+
+    uint64_t model = 0;
+    const uint64_t modelSels[] = {
+        s->model, s->iconListModel, s->displayedModel,
+    };
+    const char *modelNames[] = {"model", "iconListModel", "displayedModel"};
+    for (size_t i = 0; i < 3 && !model; ++i) {
+        if (!modelSels[i]) continue;
+        BOOL responds = NO;
+        if (!RCDuoRemoteResponds(signer, targetThread,
+                targetOriginalOptions, exceptionPort, pending, pendingActive,
+                objcMsgSend, listView, s->respondsToSelector, modelSels[i],
+                &responds, logger, error,
+                [tag stringByAppendingString:@":respondsModel"])) return NO;
+        if (!responds) continue;
+        if (!RCDuoRemoteMessageTargetSelector(signer, targetThread,
+                targetOriginalOptions, exceptionPort, pending, pendingActive,
+                objcMsgSend, listView, modelSels[i], 0, 0,0,0,0, &model,
+                logger, error,
+                [NSString stringWithFormat:@"%@:%s", tag, modelNames[i]]))
+            return NO;
+    }
+
+    BOOL modelOK = NO;
+    if (model) {
+        BOOL hasGrid = NO, hasGridSet = NO, hasGridChange = NO;
+        if (!RCDuoRemoteResponds(signer, targetThread,
+                targetOriginalOptions, exceptionPort, pending, pendingActive,
+                objcMsgSend, model, s->respondsToSelector, s->gridSize,
+                &hasGrid, logger, error,
+                [tag stringByAppendingString:@":respondsGridSize"])) return NO;
+        if (!RCDuoRemoteResponds(signer, targetThread,
+                targetOriginalOptions, exceptionPort, pending, pendingActive,
+                objcMsgSend, model, s->respondsToSelector, s->setGridSize,
+                &hasGridSet, logger, error,
+                [tag stringByAppendingString:@":respondsSetGridSize"])) return NO;
+        if (!RCDuoRemoteResponds(signer, targetThread,
+                targetOriginalOptions, exceptionPort, pending, pendingActive,
+                objcMsgSend, model, s->respondsToSelector,
+                s->changeGridSizeOptions, &hasGridChange, logger, error,
+                [tag stringByAppendingString:@":respondsChangeGridSize"]))
+            return NO;
+        if (hasGrid && (hasGridSet || hasGridChange)) {
+            uint64_t grid = 0;
+            if (!RCDuoRemoteMessageTargetSelector(signer, targetThread,
+                    targetOriginalOptions, exceptionPort, pending, pendingActive,
+                    objcMsgSend, model, s->gridSize, 0, 0,0,0,0, &grid,
+                    logger, error,
+                    [tag stringByAppendingString:@":gridSize"])) return NO;
+            uint64_t newGrid = (grid & UINT64_C(0xffff0000)) |
+                (columns & UINT64_C(0xffff));
+            if (hasGridSet) {
+                if (!RCDuoRemoteMessageTargetSelector(signer, targetThread,
+                        targetOriginalOptions, exceptionPort, pending,
+                        pendingActive, objcMsgSend, model, s->setGridSize, 1,
+                        newGrid,0,0,0, NULL, logger, error,
+                        [tag stringByAppendingString:@":setGridSize"]))
+                    return NO;
+            } else {
+                if (!RCDuoRemoteMessageTargetSelector(signer, targetThread,
+                        targetOriginalOptions, exceptionPort, pending,
+                        pendingActive, objcMsgSend, model,
+                        s->changeGridSizeOptions, 2, newGrid,0,0,0, NULL,
+                        logger, error,
+                        [tag stringByAppendingString:@":changeGridSize"]))
+                    return NO;
+            }
+            uint64_t after = 0;
+            if (!RCDuoRemoteMessageTargetSelector(signer, targetThread,
+                    targetOriginalOptions, exceptionPort, pending, pendingActive,
+                    objcMsgSend, model, s->gridSize, 0, 0,0,0,0, &after,
+                    logger, error,
+                    [tag stringByAppendingString:@":gridSizeAfter"])) return NO;
+            modelOK = ((after & UINT64_C(0xffff)) == columns);
+            RCLog(logger,
+                @"RC DUO FIVE_ICON %@ grid=0x%llx -> 0x%llx now=0x%llx %@",
+                tag, grid, newGrid, after, modelOK ? @"verified" : @"unverified");
+        }
+    }
+
+    BOOL cfgOK = NO;
+    uint64_t layout = 0;
+    if (!RCDuoRemoteOptionalMessageTargetSelector(signer, targetThread,
+            targetOriginalOptions, exceptionPort, pending, pendingActive,
+            objcMsgSend, listView, s, s->layout, &layout, logger, error,
+            [tag stringByAppendingString:@":layout"])) return NO;
+    if (layout) {
+        uint64_t cfg = 0;
+        if (!RCDuoRemoteOptionalMessageTargetSelector(signer, targetThread,
+                targetOriginalOptions, exceptionPort, pending, pendingActive,
+                objcMsgSend, layout, s, s->layoutConfiguration, &cfg, logger,
+                error,
+                [tag stringByAppendingString:@":layoutConfiguration"]))
+            return NO;
+        if (cfg) {
+            BOOL hasPortrait = NO;
+            if (!RCDuoRemoteResponds(signer, targetThread,
+                    targetOriginalOptions, exceptionPort, pending, pendingActive,
+                    objcMsgSend, cfg, s->respondsToSelector,
+                    s->setPortraitColumns, &hasPortrait, logger, error,
+                    [tag stringByAppendingString:@":respondsPortraitColumns"]))
+                return NO;
+            if (hasPortrait) {
+                if (!RCDuoRemoteMessageTargetSelector(signer, targetThread,
+                        targetOriginalOptions, exceptionPort, pending,
+                        pendingActive, objcMsgSend, cfg, s->setPortraitColumns,
+                        1, columns,0,0,0, NULL, logger, error,
+                        [tag stringByAppendingString:@":setNumberOfPortraitColumns"]))
+                    return NO;
+                cfgOK = YES;
+                RCLog(logger,
+                    @"RC DUO FIVE_ICON %@ portraitColumns=%llu",
+                    tag, (unsigned long long)columns);
+            }
+        }
+    }
+
+    if (!RCDuoRemoteOptionalMessageTargetSelector(signer, targetThread,
+            targetOriginalOptions, exceptionPort, pending, pendingActive,
+            objcMsgSend, listView, s, s->setNeedsLayout, NULL, logger, error,
+            [tag stringByAppendingString:@":setNeedsLayout"])) return NO;
+    if (!modelOK && !cfgOK) {
+        if (error && !*error) *error = RCError(179,
+            [NSString stringWithFormat:
+                @"%@ did not accept five columns", tag]);
+        return NO;
+    }
+    return YES;
+}
+
+static BOOL RCDuoFiveIconCheckin(
+    RCDuoPACSigner *signer, uint64_t targetThread,
+    uint64_t targetOriginalOptions, mach_port_t exceptionPort,
+    RCDuoExceptionMessage *pending, BOOL *pendingActive,
+    uint64_t difftimeFn, uint64_t runLoopFn, uint64_t runLoopMode,
+    krw_log_block_t logger, NSError **error, NSString *label) {
+    /* Let SpringBoard's main run loop service the watchdog check-in between
+     * remote-call groups; without this the target main thread stays parked
+     * long enough for the WATCHDOG to kill and respring SpringBoard. */
+    return RCDuoRemotePhasePause(signer, targetThread, targetOriginalOptions,
+        exceptionPort, pending, pendingActive, 4, difftimeFn, runLoopFn,
+        runLoopMode, logger, error, label);
+}
+
+static BOOL RCDuoRunFiveIconDemo(
+    RCDuoPACSigner *signer, uint64_t targetThread,
+    uint64_t targetOriginalOptions, mach_port_t exceptionPort,
+    RCDuoExceptionMessage *pending, BOOL *pendingActive,
+    krw_log_block_t logger, NSError **error) {
+    uint64_t objcMsgSend = (uint64_t)(uintptr_t)dlsym(RTLD_DEFAULT,
+                                                      "objc_msgSend");
+    uint64_t mallocFn = (uint64_t)(uintptr_t)dlsym(RTLD_DEFAULT, "malloc");
+    uint64_t setjmpFn = (uint64_t)(uintptr_t)dlsym(RTLD_DEFAULT, "setjmp");
+    if (!setjmpFn) setjmpFn = (uint64_t)(uintptr_t)dlsym(RTLD_DEFAULT,
+                                                          "_setjmp");
+    uint64_t difftimeFn = (uint64_t)(uintptr_t)dlsym(RTLD_DEFAULT,
+                                                     "difftime");
+    uint64_t runLoopFn = (uint64_t)(uintptr_t)dlsym(
+        RTLD_DEFAULT, "CFRunLoopRunInMode");
+    uint64_t objcGetClassFn = (uint64_t)(uintptr_t)dlsym(RTLD_DEFAULT,
+                                                         "objc_getClass");
+    uint64_t selRegisterNameFn = (uint64_t)(uintptr_t)dlsym(RTLD_DEFAULT,
+                                                           "sel_registerName");
+    void *runLoopModeSymbol = dlsym(RTLD_DEFAULT, "kCFRunLoopDefaultMode");
+    uint64_t runLoopMode = runLoopModeSymbol ?
+        *(uint64_t *)runLoopModeSymbol : 0;
+    if (!objcMsgSend || !mallocFn || !setjmpFn || !difftimeFn ||
+        !runLoopFn || !objcGetClassFn || !selRegisterNameFn ||
+        !runLoopMode) {
+        if (error) *error = RCError(171,
+            @"five-icon call targets were unavailable");
+        return NO;
+    }
+    if (!RCDuoTranslateSharedCacheAddress(
+            signer, runLoopMode, NO, &runLoopMode, error,
+            @"kCFRunLoopDefaultMode")) return NO;
+
+    enum {
+        FIVE_STR_SBICONCONTROLLER = 0,
+        FIVE_SEL_SHARED_INSTANCE,
+        FIVE_SEL_ICON_MANAGER,
+        FIVE_SEL_DOCK_LIST_VIEW,
+        FIVE_SEL_ROOT_FOLDER,
+        FIVE_SEL_MODEL,
+        FIVE_SEL_ICON_LIST_MODEL,
+        FIVE_SEL_DISPLAYED_MODEL,
+        FIVE_SEL_GRID_SIZE,
+        FIVE_SEL_SET_GRID_SIZE,
+        FIVE_SEL_CHANGE_GRID_SIZE_OPTIONS,
+        FIVE_SEL_LAYOUT,
+        FIVE_SEL_LAYOUT_CONFIGURATION,
+        FIVE_SEL_SET_PORTRAIT_COLUMNS,
+        FIVE_SEL_SET_NEEDS_LAYOUT,
+        FIVE_SEL_SET_AUTO_FIT,
+        FIVE_SEL_RESPONDS_TO_SELECTOR,
+        FIVE_NAME_COUNT,
+    };
+    static const char *names[] = {
+        "SBIconController",
+        "sharedInstance",
+        "iconManager",
+        "dockListView",
+        "rootFolderController",
+        "model",
+        "iconListModel",
+        "displayedModel",
+        "gridSize",
+        "setGridSize:",
+        "changeGridSize:options:",
+        "layout",
+        "layoutConfiguration",
+        "setNumberOfPortraitColumns:",
+        "setNeedsLayout",
+        "setAutomaticallyAdjustsLayoutMetricsToFit:",
+        "respondsToSelector:",
+    };
+    _Static_assert(sizeof(names) / sizeof(names[0]) == FIVE_NAME_COUNT,
+                   "five-icon name table mismatch");
+    char table[0x400] = {0};
+    size_t offsets[FIVE_NAME_COUNT] = {0};
+    size_t length = 0;
+    for (int i = 0; i < FIVE_NAME_COUNT; ++i) {
+        size_t n = strlen(names[i]) + 1;
+        if (length + n > sizeof(table)) {
+            if (error) *error = RCError(172, @"five-icon name table full");
+            return NO;
+        }
+        offsets[i] = length;
+        memcpy(table + length, names[i], n);
+        length += n;
+    }
+
+    uint64_t arguments[8] = {0};
+    uint64_t result = 0;
+    arguments[0] = sizeof(table);
+    if (!RCDuoRemoteDispatch(signer, targetThread, targetOriginalOptions,
+            exceptionPort, pending, pendingActive, mallocFn, arguments, 1,
+            NULL, 0, &result, logger, error, @"five-icon-malloc")) return NO;
+    uint64_t buffer = result;
+    if (!buffer) {
+        if (error) *error = RCError(173, @"five-icon target malloc failed");
+        return NO;
+    }
+    if (!RCDuoWriteTargetTable(signer, targetThread, targetOriginalOptions,
+            exceptionPort, pending, pendingActive, buffer, table, length,
+            setjmpFn, logger, error)) return NO;
+
+    uint64_t sbClass = 0;
+    arguments[0] = buffer + offsets[FIVE_STR_SBICONCONTROLLER];
+    if (!RCDuoRemoteDispatch(signer, targetThread, targetOriginalOptions,
+            exceptionPort, pending, pendingActive, objcGetClassFn, arguments,
+            1, NULL, 0, &sbClass, logger, error, @"five-icon-class-SB"))
+        return NO;
+    if (!sbClass) {
+        if (error) *error = RCError(174,
+            @"SBIconController class resolution failed");
+        return NO;
+    }
+
+    uint64_t selectors[FIVE_NAME_COUNT] = {0};
+    int targetSelectorCount = 0;
+    for (int i = FIVE_SEL_SHARED_INSTANCE; i < FIVE_NAME_COUNT; ++i) {
+        uint64_t localSelector = RCDuoSelector(signer, names[i]);
+        if (localSelector) {
+            selectors[i] = localSelector;
+            continue;
+        }
+        arguments[0] = buffer + offsets[i];
+        if (!RCDuoRemoteDispatch(signer, targetThread, targetOriginalOptions,
+                exceptionPort, pending, pendingActive, selRegisterNameFn,
+                arguments, 1, NULL, 0, &result, logger, error,
+                [NSString stringWithFormat:@"five-icon-sel-%d", i])) return NO;
+        if (!result) {
+            if (error) *error = RCError(175,
+                [NSString stringWithFormat:@"five-icon selector %s failed",
+                    names[i]]);
+            return NO;
+        }
+        selectors[i] = result;
+        if (++targetSelectorCount % 4 == 0 &&
+            !RCDuoFiveIconCheckin(signer, targetThread,
+                targetOriginalOptions, exceptionPort, pending, pendingActive,
+                difftimeFn, runLoopFn, runLoopMode, logger, error,
+                [NSString stringWithFormat:@"five-icon-checkin-sel-%d", i]))
+            return NO;
+    }
+    if (!RCDuoFiveIconCheckin(signer, targetThread, targetOriginalOptions,
+            exceptionPort, pending, pendingActive, difftimeFn, runLoopFn,
+            runLoopMode, logger, error, @"five-icon-checkin-selectors"))
+        return NO;
+    RCDuoFiveIconSels sels = {
+        .respondsToSelector = selectors[FIVE_SEL_RESPONDS_TO_SELECTOR],
+        .model = selectors[FIVE_SEL_MODEL],
+        .iconListModel = selectors[FIVE_SEL_ICON_LIST_MODEL],
+        .displayedModel = selectors[FIVE_SEL_DISPLAYED_MODEL],
+        .gridSize = selectors[FIVE_SEL_GRID_SIZE],
+        .setGridSize = selectors[FIVE_SEL_SET_GRID_SIZE],
+        .changeGridSizeOptions = selectors[FIVE_SEL_CHANGE_GRID_SIZE_OPTIONS],
+        .layout = selectors[FIVE_SEL_LAYOUT],
+        .layoutConfiguration = selectors[FIVE_SEL_LAYOUT_CONFIGURATION],
+        .setPortraitColumns = selectors[FIVE_SEL_SET_PORTRAIT_COLUMNS],
+        .setNeedsLayout = selectors[FIVE_SEL_SET_NEEDS_LAYOUT],
+        .setAutoFit = selectors[FIVE_SEL_SET_AUTO_FIT],
+        .sharedInstance = selectors[FIVE_SEL_SHARED_INSTANCE],
+        .iconManager = selectors[FIVE_SEL_ICON_MANAGER],
+        .dockListView = selectors[FIVE_SEL_DOCK_LIST_VIEW],
+        .rootFolderController = selectors[FIVE_SEL_ROOT_FOLDER],
+    };
+
+    uint64_t ctrl = 0, mgr = 0, dock = 0, root = 0;
+    if (!RCDuoRemoteMessageTargetSelector(signer, targetThread,
+            targetOriginalOptions, exceptionPort, pending, pendingActive,
+            objcMsgSend, sbClass, sels.sharedInstance, 0, 0,0,0,0, &ctrl,
+            logger, error, @"five-icon:sharedInstance")) return NO;
+    if (!ctrl) {
+        if (error) *error = RCError(176, @"SBIconController sharedInstance nil");
+        return NO;
+    }
+    if (!RCDuoRemoteMessageTargetSelector(signer, targetThread,
+            targetOriginalOptions, exceptionPort, pending, pendingActive,
+            objcMsgSend, ctrl, sels.iconManager, 0, 0,0,0,0, &mgr, logger,
+            error, @"five-icon:iconManager")) return NO;
+    if (!mgr) {
+        if (error) *error = RCError(177, @"SBIconController iconManager nil");
+        return NO;
+    }
+
+    // Resolve the Dock's icon list view. Newer SpringBoard builds moved the
+    // accessor through rootFolderController, so try all three locations.
+    if (!RCDuoRemoteOptionalMessageTargetSelector(signer, targetThread,
+            targetOriginalOptions, exceptionPort, pending, pendingActive,
+            objcMsgSend, mgr, &sels, sels.dockListView, &dock, logger, error,
+            @"five-icon:dockListView")) return NO;
+    if (!dock) {
+        if (!RCDuoRemoteOptionalMessageTargetSelector(signer, targetThread,
+                targetOriginalOptions, exceptionPort, pending, pendingActive,
+                objcMsgSend, ctrl, &sels, sels.dockListView, &dock, logger,
+                error, @"five-icon:controllerDockListView")) return NO;
+    }
+    if (!dock) {
+        if (!RCDuoRemoteOptionalMessageTargetSelector(signer, targetThread,
+                targetOriginalOptions, exceptionPort, pending, pendingActive,
+                objcMsgSend, mgr, &sels, sels.rootFolderController, &root,
+                logger, error,
+                @"five-icon:mgr-rootFolderController")) return NO;
+        if (!root) {
+            if (!RCDuoRemoteOptionalMessageTargetSelector(signer,
+                    targetThread, targetOriginalOptions, exceptionPort,
+                    pending, pendingActive, objcMsgSend, ctrl, &sels,
+                    sels.rootFolderController, &root, logger, error,
+                    @"five-icon:ctrl-rootFolderController")) return NO;
+        }
+        if (root) {
+            if (!RCDuoRemoteOptionalMessageTargetSelector(signer,
+                    targetThread, targetOriginalOptions, exceptionPort,
+                    pending, pendingActive, objcMsgSend, root, &sels,
+                    sels.dockListView, &dock, logger, error,
+                    @"five-icon:rootDockListView")) return NO;
+        }
+    }
+    if (!dock) {
+        if (error) *error = RCError(180,
+            @"five-icon dockListView was not found");
+        return NO;
+    }
+    if (!RCDuoFiveIconCheckin(signer, targetThread, targetOriginalOptions,
+            exceptionPort, pending, pendingActive, difftimeFn, runLoopFn,
+            runLoopMode, logger, error, @"five-icon-checkin-dock-found"))
+        return NO;
+
+    if (!RCDuoPatchIconListView(signer, targetThread, targetOriginalOptions,
+            exceptionPort, pending, pendingActive, objcMsgSend, dock, &sels,
+            5, logger, error, @"dock")) return NO;
+    if (!RCDuoFiveIconCheckin(signer, targetThread, targetOriginalOptions,
+            exceptionPort, pending, pendingActive, difftimeFn, runLoopFn,
+            runLoopMode, logger, error, @"five-icon-checkin-dock"))
+        return NO;
+
+    if (!RCDuoRemotePhasePause(signer, targetThread, targetOriginalOptions,
+            exceptionPort, pending, pendingActive, 2, difftimeFn, runLoopFn,
+            runLoopMode, logger, error, @"five-icon")) return NO;
+    RCLog(logger, @"RC DUO FIVE_ICON PASS dock=0x%016llx columns=5", dock);
+    return YES;
+}
+
+static BOOL RCRunDuoRemoteCall(BOOL runOverlay, BOOL runFiveIcon,
                                void (^progress)(NSInteger),
                                pid_t *remotePID, krw_log_block_t logger,
                                NSError **error) {
@@ -9768,14 +10290,18 @@ static BOOL RCRunDuoRemoteCall(BOOL runOverlay,
         returnException.state.pc, returnException.state.x[0], validReturnTrap);
 
     BOOL pendingActive = YES;
-    BOOL overlayPassed = !runOverlay;
+    BOOL overlayPassed = !(runOverlay || runFiveIcon);
     RCDuoThreadState phaseOriginalState = firstException.state;
     if (runOverlay && validReturnTrap && observedPID == springBoardPID) {
         overlayPassed = RCDuoRunOverlay(
             &pacSigner, targetThread, targetOriginalOptions, exceptionPort,
             &returnException, &pendingActive, progress, logger,
             &operationError);
-    } else if (runOverlay && !operationError) {
+    } else if (runFiveIcon && validReturnTrap && observedPID == springBoardPID) {
+        overlayPassed = RCDuoRunFiveIconDemo(
+            &pacSigner, targetThread, targetOriginalOptions, exceptionPort,
+            &returnException, &pendingActive, logger, &operationError);
+    } else if ((runOverlay || runFiveIcon) && !operationError) {
         operationError = RCError(46, [NSString stringWithFormat:
             @"remote getpid preflight returned %d, expected %d",
             observedPID, springBoardPID]);
@@ -9864,15 +10390,19 @@ static BOOL RCRunDuoRemoteCall(BOOL runOverlay,
             springBoardPID]);
         goto cleanup;
     }
-    if (runOverlay && !overlayPassed) {
+    if ((runOverlay || runFiveIcon) && !overlayPassed) {
         if (!operationError)
-            operationError = RCError(167, @"Duo RemoteCall overlay failed");
+            operationError = RCError(167, runFiveIcon ?
+                @"Duo five-icon demo failed" :
+                @"Duo RemoteCall overlay failed");
         goto cleanup;
     }
     if (remotePID) *remotePID = observedPID;
     RCLog(logger,
         @"RC DUO PASS function=%@ pid=%d thread=0x%016llx restore=state,fields,task-guard handler=retained replaceable_same_boot=1",
-        runOverlay ? @"remote-call" : @"getpid", observedPID, targetThread);
+        runFiveIcon ? @"five-icon" :
+            (runOverlay ? @"remote-call" : @"getpid"),
+        observedPID, targetThread);
     success = YES;
 
 cleanup:
@@ -9903,6 +10433,7 @@ cleanup:
     // slow carrier: the target may consume the bit while a read is in flight.
     // If a trap did arrive, the kernel-provided state below is the recovery.
     if (injectionPatched && !targetParked) {
+        gRCDuoCleanupRequiresReboot = YES;
         RCLog(logger,
             @"RC DUO CLEANUP target_quarantined=1 reason=not-parked ast_armed=1 reboot_required=1");
     }
@@ -9925,6 +10456,7 @@ cleanup:
             guardPatched = NO;
             RCLog(logger, @"RC DUO CLEANUP guard_restored=1 exact_store=1");
         } else {
+            gRCDuoCleanupRequiresReboot = YES;
             RCLog(logger,
                   @"RC DUO CLEANUP guard_restore_failed=1 reboot_required=1");
         }
@@ -9934,6 +10466,7 @@ cleanup:
     // allocation.  Never write targetTro+exc_actions after helper completion;
     // retain the live receive right until reboot instead.
     if (actionsMayBeInstalled) {
+        gRCDuoCleanupRequiresReboot = YES;
         RCLog(logger,
               @"RC DUO CLEANUP target_handler_retained=1 reason=threads-ro-rotated reboot_required=1");
     }
@@ -9980,6 +10513,7 @@ cleanup:
             guardPatched = NO;
             RCLog(logger, @"RC DUO CLEANUP guard_restored=1 exact_store=1");
         } else {
+            gRCDuoCleanupRequiresReboot = YES;
             RCLog(logger,
                   @"RC DUO CLEANUP guard_restore_failed=1 reboot_required=1");
         }
@@ -10007,6 +10541,7 @@ cleanup:
             thread_terminate(dummyThreadMach);
             mach_port_deallocate(mach_task_self(), dummyThreadMach);
         } else {
+            gRCDuoCleanupRequiresReboot = YES;
             RCLog(logger,
                 @"RC DUO CLEANUP dummy_quarantined=1 reason=mutex-or-unload-unproven reboot_required=1");
         }
@@ -10015,6 +10550,7 @@ cleanup:
         if (helperReleaseSafe && !pacSigner.optionsMarked) {
             RCDestroyPACSigner(&pacSigner);
         } else {
+            gRCDuoCleanupRequiresReboot = YES;
             RCLog(logger,
                   @"RC DUO CLEANUP pac_signer_quarantined=1 reboot_required=1");
         }
@@ -10032,10 +10568,14 @@ cleanup:
 
 BOOL krw_duo_remotecall_getpid(pid_t *remotePID, krw_log_block_t logger,
                                NSError **error) {
-    return RCRunDuoRemoteCall(NO, nil, remotePID, logger, error);
+    return RCRunDuoRemoteCall(NO, NO, nil, remotePID, logger, error);
 }
 
 BOOL krw_duo_remote_call(void (^progress)(NSInteger),
                          krw_log_block_t logger, NSError **error) {
-    return RCRunDuoRemoteCall(YES, progress, NULL, logger, error);
+    return RCRunDuoRemoteCall(YES, NO, progress, NULL, logger, error);
+}
+
+BOOL krw_duo_five_icon_demo(krw_log_block_t logger, NSError **error) {
+    return RCRunDuoRemoteCall(NO, YES, nil, NULL, logger, error);
 }

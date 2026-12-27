@@ -52,45 +52,14 @@ struct SpringBoardTweaksView: View {
                                 .font(.caption2)
                                 .foregroundColor(.orange)
                         }
+
+                        if manager.rebootRequired {
+                            Text("A previous RemoteCall kept SpringBoard's exception handler. Reboot the iPhone before another SpringBoard RemoteCall.")
+                                .font(.caption2)
+                                .foregroundColor(.orange)
+                        }
                     }
                     .padding(.vertical, 4)
-                }
-
-                Section("Terminus Demo") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Label("17pro-Terminus Demo", systemImage: "play.circle")
-                                .font(.headline)
-                            Spacer()
-                            Text("demo/app")
-                                .font(.caption2.bold())
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(Color.blue.opacity(0.15))
-                                .foregroundColor(.blue)
-                                .cornerRadius(8)
-                        }
-                        Text("Runs the bundled Terminus demo from the demo/app subfolder: KRW init, then the RemoteCall overlay. Progress and Demo.log output appear in Engine Log.")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                    .padding(.vertical, 4)
-
-                    Button {
-                        manager.runDemo()
-                    } label: {
-                        HStack {
-                            if manager.isRunning {
-                                ProgressView()
-                            } else {
-                                Image(systemName: "play.fill")
-                            }
-                            Text("Run Terminus Demo")
-                                .bold()
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .disabled(manager.isRunning || !manager.isTargetSupported)
                 }
 
                 Section("SpringBoard Tweaks") {
@@ -162,14 +131,11 @@ struct SpringBoardTweaksView: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .disabled(manager.isRunning || !manager.isTargetSupported)
+                    .disabled(manager.isRunning || !manager.isTargetSupported || manager.rebootRequired)
 
-                    Button {
-                        manager.runSelfTest()
-                    } label: {
-                        Label("Run RemoteCall Self-Test", systemImage: "checkmark.shield")
-                    }
-                    .disabled(manager.isRunning || !manager.isTargetSupported)
+                    Text("Apply runs the enabled tweak through one Terminus Duo RemoteCall. A reboot is required before the next RemoteCall, even after a failed attempt.")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
                 }
 
                 Section("Engine Log") {

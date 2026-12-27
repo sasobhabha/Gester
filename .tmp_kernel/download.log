@@ -1,0 +1,3 @@
+   • Parsing remote IPSW       build=24A446 device=iPhone18,1 signed=false version=27.0.1
+   • Extracting remote kernelcache
+      • Created .tmp_kernel/24A446__iPhone18,1/kernelcache.release.iPhone18,1

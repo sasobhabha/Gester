@@ -41,4 +41,18 @@ FOUNDATION_EXPORT int SpringBoardRunOverlay(
 FOUNDATION_EXPORT int SpringBoardRunSelfTest(
     void (^ _Nullable phase)(SpringBoardPhase), krw_log_block_t _Nullable logger);
 
+/// Initializes Terminus and sets the SpringBoard Home Screen and Dock to five
+/// icons per row through the Duo RemoteCall path. Synchronous; call from a
+/// background queue. Returns 0 on success.
+FOUNDATION_EXPORT int SpringBoardRunFiveIcon(
+    void (^ _Nullable phase)(SpringBoardPhase), krw_log_block_t _Nullable logger);
+
+/// YES when a previous Duo RemoteCall kept SpringBoard's exception handler.
+/// The iPhone must reboot before another SpringBoard RemoteCall.
+FOUNDATION_EXPORT BOOL SpringBoardDuoRebootRequired(void);
+
+/// Saves the reboot requirement after a RemoteCall attempt. Call this before
+/// returning from any flow that uses the Duo RemoteCall session.
+FOUNDATION_EXPORT void SpringBoardRecordRemoteCallResult(void);
+
 NS_ASSUME_NONNULL_END
